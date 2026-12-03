@@ -20,7 +20,7 @@ use Tylio\Config;
  *      so the admin can roll back manually if anything looks off.
  *   5. Atomic-ish swap: replace each top-level entry in the install
  *      root with the one from staging, EXCEPT the preserve set
- *      (`data/`, `uploads/`, `favicons/`, `.env`).
+ *      (`data/`, `uploads/`, `favicons/`, `themes/`, `.env`).
  *   6. Run pending migrations via {@see Migrations::run}.
  *   7. Persist new `BUILD`/`.version` cachebuster strings.
  *   8. opcache_reset() so the next request picks up the new code.
@@ -56,6 +56,7 @@ class UpdateApplier
         'data',
         'uploads',
         'favicons',
+        'themes',
         '.env',
         // Hidden git metadata too: many self-hosted installs are `git
         // clone`'d, swapping `.git` would break `git pull` recovery.

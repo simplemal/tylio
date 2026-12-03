@@ -115,6 +115,7 @@ final class BlockRegistry
                     ['key' => 'title', 'label' => 'blocks.hero.fields.title.label', 'type' => 'text', 'default' => 'blocks.hero.fields.title.default', 'placeholder' => 'blocks.hero.fields.title.placeholder', 'help' => 'blocks.hero.fields.title.help'],
                     ['key' => 'title_image', 'label' => 'blocks.hero.fields.title_image.label', 'type' => 'image', 'help' => 'blocks.hero.fields.title_image.help'],
                     ['key' => 'subtitle', 'label' => 'blocks.hero.fields.subtitle.label', 'type' => 'markdown', 'default' => '', 'placeholder' => 'blocks.hero.fields.subtitle.placeholder', 'help' => 'blocks.hero.fields.subtitle.help'],
+                    ['key' => 'roles', 'label' => 'blocks.hero.fields.roles.label', 'type' => 'text', 'default' => '', 'help' => 'blocks.hero.fields.roles.help'],
                 ],
             ],
 
@@ -167,6 +168,7 @@ final class BlockRegistry
                 'fields' => [
                     ['key' => 'title', 'label' => 'blocks.apps.fields.title.label', 'type' => 'text', 'default' => 'blocks.apps.fields.title.default'],
                     ['key' => 'subtitle', 'label' => 'blocks.apps.fields.subtitle.label', 'type' => 'text', 'default' => ''],
+                    ['key' => 'soon_label', 'label' => 'blocks.apps.fields.soon_label.label', 'type' => 'text', 'default' => '', 'help' => 'blocks.apps.fields.soon_label.help'],
                     ['key' => 'items', 'label' => 'blocks.apps.fields.items.label', 'type' => 'repeat', 'default' => [],
                         'of' => [
                             ['key' => 'name', 'label' => 'blocks.apps.fields.items.of.name.label', 'type' => 'text'],
@@ -290,9 +292,18 @@ final class BlockRegistry
                 'fields' => [
                     ['key' => 'title', 'label' => 'blocks.skills.fields.title.label', 'type' => 'text', 'default' => 'blocks.skills.fields.title.default'],
                     ['key' => 'subtitle', 'label' => 'blocks.skills.fields.subtitle.label', 'type' => 'text', 'default' => ''],
+                    ['key' => 'levels', 'label' => 'blocks.skills.fields.levels.label', 'type' => 'repeat', 'default' => [], 'help' => 'blocks.skills.fields.levels.help',
+                        'of' => [
+                            ['key' => 'label', 'label' => 'blocks.skills.fields.levels.of.label.label', 'type' => 'text'],
+                            ['key' => 'description', 'label' => 'blocks.skills.fields.levels.of.description.label', 'type' => 'text'],
+                            ['key' => 'inline', 'label' => 'blocks.skills.fields.levels.of.inline.label', 'type' => 'toggle', 'default' => true, 'help' => 'blocks.skills.fields.levels.of.inline.help'],
+                        ],
+                    ],
                     ['key' => 'items', 'label' => 'blocks.skills.fields.items.label', 'type' => 'repeat', 'default' => [],
                         'of' => [
                             ['key' => 'name', 'label' => 'blocks.skills.fields.items.of.name.label', 'type' => 'text', 'placeholder' => 'blocks.skills.fields.items.of.name.placeholder'],
+                            ['key' => 'brand', 'label' => 'blocks.skills.fields.items.of.brand.label', 'type' => 'text', 'placeholder' => 'blocks.skills.fields.items.of.brand.placeholder', 'help' => 'blocks.skills.fields.items.of.brand.help', 'autocomplete_from' => 'siblings'],
+                            ['key' => 'since', 'label' => 'blocks.skills.fields.items.of.since.label', 'type' => 'number', 'help' => 'blocks.skills.fields.items.of.since.help'],
                             ['key' => 'level', 'label' => 'blocks.skills.fields.items.of.level.label', 'type' => 'text', 'placeholder' => 'blocks.skills.fields.items.of.level.placeholder', 'help' => 'blocks.skills.fields.items.of.level.help'],
                             ['key' => 'category', 'label' => 'blocks.skills.fields.items.of.category.label', 'type' => 'text', 'placeholder' => 'blocks.skills.fields.items.of.category.placeholder', 'help' => 'blocks.skills.fields.items.of.category.help', 'autocomplete_from' => 'siblings'],
                             ['key' => 'icon', 'label' => 'blocks.skills.fields.items.of.icon.label', 'type' => 'icon'],
@@ -509,6 +520,9 @@ final class BlockRegistry
                         'placeholder' => 'https://miopodcast.it',
                         'help' => 'blocks.podcast.fields.site_url.help',
                     ],
+                    ['key' => 'site_label', 'label' => 'blocks.podcast.fields.site_label.label', 'type' => 'text', 'default' => '', 'placeholder' => 'blocks.podcast.fields.site_label.placeholder'],
+                    ['key' => 'site_logo', 'label' => 'blocks.podcast.fields.site_logo.label', 'type' => 'image', 'help' => 'blocks.podcast.fields.site_logo.help'],
+                    ['key' => 'since', 'label' => 'blocks.podcast.fields.since.label', 'type' => 'number', 'help' => 'blocks.podcast.fields.since.help'],
                     ['key' => 'preferred_player', 'label' => 'blocks.podcast.fields.preferred_player.label', 'type' => 'select', 'default' => 'auto',
                         'options' => [
                             ['value' => 'auto', 'label' => 'blocks.podcast.fields.preferred_player.options.auto'],

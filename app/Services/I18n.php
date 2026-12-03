@@ -33,6 +33,8 @@ class I18n
     /** @var array<string, array<string, string>> locale → key => template */
     protected array $cache = [];
 
+    protected array $overlayDirs = [];
+
     protected string $locale;
     protected string $defaultLocale = 'en';
 
@@ -140,10 +142,21 @@ class I18n
         return strtr($tpl, $repl);
     }
 
+    public function addOverlayDir(string $dir): void
+    {
+        if (in_array($dir, $this->overlayDirs, true)) return;
+        $this->overlayDirs[] = $dir;
+        $this->cache = [];
+    }
+
     protected function lookup(string $locale, string $key): ?string
     {
         if (!isset($this->cache[$locale])) {
-            $this->cache[$locale] = $this->load($locale);
+            $map = $this->load($locale);
+            foreach ($this->overlayDirs as $dir) {
+                $map += self::readLocaleFile($dir . '/' . $locale . '.php');
+            }
+            $this->cache[$locale] = $map;
         }
         $value = $this->cache[$locale][$key] ?? null;
         return is_string($value) ? $value : null;
@@ -156,8 +169,12 @@ class I18n
      */
     protected function load(string $locale): array
     {
-        $path = $this->config->path("app/Locales/$locale.php");
-        if (!is_file($path)) return [];
+        return self::readLocaleFile($this->config->path("app/Locales/$locale.php"));
+    }
+
+    public static function readLocaleFile(string $path): array
+    {
+        if (!preg_match('#/[a-z]{2}(-[A-Za-z]{2})?\.php$#', $path) || !is_file($path)) return [];
         /** @var mixed $data */
         $data = require $path;
         if (!is_array($data)) return [];

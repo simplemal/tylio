@@ -204,6 +204,28 @@
     "titleSizeSmall": "Piccolo",
     "titleSizeStandard": "Standard",
     "titleSizeLarge": "Grande",
+    "section": {
+      "title": "Sezione",
+      "hint": "Impostazioni del tema attivo per questo blocco.",
+      "accent": "Colore",
+      "accentTheme": "Colore principale del tema",
+      "layout": "Impaginazione",
+      "layouts": {
+        "auto": "Auto",
+        "left": "Titolo a sinistra",
+        "right": "Titolo a destra",
+        "stack": "Titolo sopra"
+      },
+      "nav": "Voce di menu",
+      "navHelp": "Nome nel menu laterale e nei chip su mobile. Vuoto = non compare nel menu.",
+      "path": "Percorso",
+      "pathHelp": "Piccola etichetta in stile codice sopra il titolo.",
+      "ghost": "Scritta di sfondo",
+      "ghostHelp": "Parola grande e contornata dietro la sezione, visibile su desktop.",
+      "unit": "Contatore",
+      "unitPlaceholder": "progetto, progetti",
+      "unitHelp": "Singolare e plurale separati da virgola. Mostra il numero di elementi sotto il titolo."
+    },
     "loading": "Carico…",
     "previewSavedNotice": "L’anteprima mostra l’ultima versione salvata. {save} per vedere le modifiche correnti.",
     "previewHint": "Anteprima isolata di questa tessera. Salva per aggiornare.",
@@ -299,6 +321,15 @@
       "mobileDesktop": "Come desktop",
       "mobileMinimal": "Risparmia spazio",
       "mobileHint": "Per gli smartphone può essere utile scegliere la modalità {minimal} che nasconde la forma delle tessere per avere meno margini e sfruttare meglio lo schermo per i contenuti. In questo caso le tessere spariranno: bordi, raggio e sfondo non vengono applicati su mobile, lo spazio verticale tra una tessera e l’altra resta come quello desktop. Su desktop nulla cambia."
+    },
+    "skin": {
+      "title": "Impaginazione",
+      "hint": "Come vengono disposti i blocchi nella pagina pubblica. Il cambio si vede nell'anteprima dopo il salvataggio.",
+      "mosaic": {
+        "label": "Mosaico",
+        "description": "Tessere affiancate su due colonne, il layout classico di tylio."
+      },
+      "install": "Altri temi: copia la cartella del tema in themes/ sul server e ricarica questa pagina."
     },
     "background": {
       "title": "Sfondo",

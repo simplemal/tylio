@@ -14,71 +14,7 @@ $display = $data['display'] ?? 'icon_platform';
 $alignRaw = (string)($style['align'] ?? $data['align'] ?? 'left');
 $align = in_array($alignRaw, ['center', 'right'], true) ? $alignRaw : 'left';
 
-// Map: platform → [iconify icon name, display name]
-// Icons are loaded dynamically via <iconify-icon> from the Iconify CDN.
-// For platforms where the "simple-icons" collection lacks the icon, we
-// use a geometric Phosphor fallback (cube for 3D, globe for generics).
-$map = [
-    // Main social
-    'twitter'      => ['simple-icons:x',           'X / Twitter'],
-    'instagram'    => ['simple-icons:instagram',   'Instagram'],
-    'youtube'      => ['simple-icons:youtube',     'YouTube'],
-    'tiktok'       => ['simple-icons:tiktok',      'TikTok'],
-    'threads'      => ['simple-icons:threads',     'Threads'],
-    'bluesky'      => ['simple-icons:bluesky',     'Bluesky'],
-    'mastodon'     => ['simple-icons:mastodon',    'Mastodon'],
-    'facebook'     => ['simple-icons:facebook',    'Facebook'],
-    'linkedin'     => ['simple-icons:linkedin',    'LinkedIn'],
-    'pinterest'    => ['simple-icons:pinterest',   'Pinterest'],
-    'snapchat'     => ['simple-icons:snapchat',    'Snapchat'],
-    // Dev / open source
-    'github'       => ['simple-icons:github',      'GitHub'],
-    'gitlab'       => ['simple-icons:gitlab',      'GitLab'],
-    'codepen'      => ['simple-icons:codepen',     'CodePen'],
-    'stackoverflow'=> ['simple-icons:stackoverflow','Stack Overflow'],
-    // Design / portfolio
-    'dribbble'     => ['simple-icons:dribbble',    'Dribbble'],
-    'behance'      => ['simple-icons:behance',     'Behance'],
-    'figma'        => ['simple-icons:figma',       'Figma'],
-    // 3D / Maker
-    'makerworld'   => ['simple-icons:bambulab',    'MakerWorld'],
-    'printables'   => ['simple-icons:printables',  'Printables'],
-    'thingiverse'  => ['simple-icons:thingiverse', 'Thingiverse'],
-    'cults3d'      => ['lucide:box',          'Cults3D'],
-    'thangs'       => ['lucide:box',          'Thangs'],
-    'sketchfab'    => ['simple-icons:sketchfab',   'Sketchfab'],
-    'cgtrader'     => ['simple-icons:cgtrader',    'CGTrader'],
-    // Video / streaming
-    'twitch'       => ['simple-icons:twitch',      'Twitch'],
-    'vimeo'        => ['simple-icons:vimeo',       'Vimeo'],
-    // Audio
-    'spotify'      => ['simple-icons:spotify',     'Spotify'],
-    'soundcloud'   => ['simple-icons:soundcloud',  'SoundCloud'],
-    'applemusic'   => ['simple-icons:applemusic',  'Apple Music'],
-    'bandcamp'     => ['simple-icons:bandcamp',    'Bandcamp'],
-    // Writing
-    'medium'       => ['simple-icons:medium',      'Medium'],
-    'substack'     => ['simple-icons:substack',    'Substack'],
-    'devto'        => ['simple-icons:devdotto',    'dev.to'],
-    'hashnode'     => ['simple-icons:hashnode',    'Hashnode'],
-    // Community / chat
-    'discord'      => ['simple-icons:discord',     'Discord'],
-    'telegram'     => ['simple-icons:telegram',    'Telegram'],
-    'whatsapp'     => ['simple-icons:whatsapp',    'WhatsApp'],
-    'reddit'       => ['simple-icons:reddit',      'Reddit'],
-    'matrix'       => ['simple-icons:matrix',      'Matrix'],
-    // Support
-    'patreon'      => ['simple-icons:patreon',     'Patreon'],
-    'kofi'         => ['simple-icons:kofi',        'Ko-fi'],
-    'buymeacoffee' => ['simple-icons:buymeacoffee','Buy Me a Coffee'],
-    'liberapay'    => ['simple-icons:liberapay',   'Liberapay'],
-    // Generic — labels go through I18n so they follow the site locale.
-    'website'      => ['lucide:globe', $renderer->t('public.social.website')],
-    'email'        => ['lucide:mail',  $renderer->t('public.social.email')],
-    'phone'        => ['lucide:phone', $renderer->t('public.social.phone')],
-    'rss'          => ['lucide:rss',   $renderer->t('public.social.rss')],
-    'other'        => ['lucide:link',  $renderer->t('public.social.other')],
-];
+$map = require dirname(__DIR__) . '/partials/social_icons.php';
 
 $onlyIcons = ($display === 'icon_only');
 ?>

@@ -2,13 +2,13 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api'
-import type { Theme } from '../types'
+import type { Theme, ThemeSkin } from '../types'
 import { applyPalette } from '../theme'
 import OgImageUploader from '../components/OgImageUploader.vue'
 import InfoTip from '../components/InfoTip.vue'
 import { PRESETS, type ThemePreset } from '../presets'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const patterns = computed(() => [
   { id: 'none', label: t('theme.background.patternNone') },
@@ -101,6 +101,24 @@ function patternPreviewStyle(id: string): Record<string, string> {
 }
 
 const theme = ref<Theme | null>(null)
+const installedSkins = ref<ThemeSkin[]>([])
+function localized(map: Record<string, string>): string {
+  return map[locale.value] ?? map.en ?? Object.values(map)[0] ?? ''
+}
+const skins = computed(() => [
+  {
+    id: 'mosaic',
+    icon: 'lucide:layout-grid',
+    label: t('theme.skin.mosaic.label'),
+    description: t('theme.skin.mosaic.description'),
+  },
+  ...installedSkins.value.map((s) => ({
+    id: s.id,
+    icon: s.icon,
+    label: localized(s.label),
+    description: localized(s.description),
+  })),
+])
 const savedSnapshot = ref<string>('') // JSON of what's in the DB; used for dirty detection
 const saving = ref(false)
 const cacheBust = ref(Date.now())
@@ -187,7 +205,10 @@ function detectPresetByValue(palette: Record<string, unknown> | undefined): stri
       // Empty fields on the loaded palette (older installs that don't
       // store accent_soft / accent_alt_fg yet) shouldn't disqualify a
       // match — only mismatching non-empty values do.
-      if (a !== '' && a !== b) { allMatch = false; break }
+      if (a !== '' && a !== b) {
+        allMatch = false
+        break
+      }
     }
     if (allMatch) return p.palette.name
   }
@@ -253,7 +274,9 @@ function colorHelp(key: string): string {
 }
 
 onMounted(async () => {
-  theme.value = (await api.getTheme()).theme
+  const loaded = await api.getTheme()
+  installedSkins.value = loaded.skins ?? []
+  theme.value = loaded.theme
   // Auto-activate the matching preset on load: if the saved palette
   // doesn't already carry a known preset name (e.g. install seeded as
   // 'terra', or a user manually edited without renaming), but its
@@ -267,7 +290,7 @@ onMounted(async () => {
     if (!PRESETS.some((p) => p.palette.name === currentName)) {
       const detected = detectPresetByValue(theme.value.palette as Record<string, unknown>)
       if (detected) {
-        (theme.value.palette as { name?: string }).name = detected
+        ;(theme.value.palette as { name?: string }).name = detected
       }
     }
   }
@@ -551,6 +574,32 @@ watch(
 
   <div v-if="theme" class="grid lg:grid-cols-[1fr_360px] gap-6 items-start">
     <div class="space-y-6">
+      <section class="tile">
+        <h2 class="font-display text-xl mb-1">{{ t('theme.skin.title') }}</h2>
+        <p class="text-xs text-ink-300 mb-4">{{ t('theme.skin.hint') }}</p>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <button
+            v-for="s in skins"
+            :key="s.id"
+            type="button"
+            class="text-left rounded-lg border p-3 transition"
+            :class="
+              (theme.skin || 'mosaic') === s.id
+                ? 'border-ink-100 ring-1 ring-ink-100/40'
+                : 'border-white/5 hover:border-ink-100/40'
+            "
+            @click="theme.skin = s.id"
+          >
+            <span class="flex items-center gap-2 font-medium">
+              <iconify-icon :icon="s.icon" width="18"></iconify-icon>
+              {{ s.label }}
+            </span>
+            <span class="block text-xs text-ink-300 mt-1">{{ s.description }}</span>
+          </button>
+        </div>
+        <p class="text-xs text-ink-300 mt-3">{{ t('theme.skin.install') }}</p>
+      </section>
+
       <section class="tile">
         <h2 class="font-display text-xl mb-1">{{ t('theme.palette.title') }}</h2>
         <i18n-t keypath="theme.presets.intro" tag="p" class="text-xs text-ink-300 mb-4">

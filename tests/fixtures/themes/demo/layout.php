@@ -1,0 +1,1 @@
+<main data-theme="<?= $site->e($site->name()) ?>" data-title="<?= $site->e($site->setting('site.title', '')) ?>"><?php foreach ($site->blocks() as $b): ?><?= $site->hasTemplate((string)$b['type']) ? $site->render($b) : $site->partial('wrap', ['b' => $b]) ?><?php endforeach; ?></main><?= $site->t('demo.hello') ?>|<?= demo_theme_marker() ?>

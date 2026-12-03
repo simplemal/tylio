@@ -13,6 +13,7 @@ import {
   type Stats,
   type Submission,
   type Theme,
+  type ThemeSkin,
   type MailTestResponse,
   type UpdateApplyResponse,
   type UpdateCheckResponse,
@@ -117,7 +118,7 @@ export const api = {
     }),
 
   // Theme
-  getTheme: () => request<{ theme: Theme }>('/theme'),
+  getTheme: () => request<{ theme: Theme; skins?: ThemeSkin[] }>('/theme'),
   updateTheme: (theme: Theme) =>
     request<{ theme: Theme }>('/theme', { method: 'PUT', body: JSON.stringify({ theme }) }),
 

@@ -1,0 +1,7 @@
+{
+  "label": { "en": "Demo", "it": "Prova" },
+  "icon": "lucide:box",
+  "version": "1.0.0",
+  "block_style": ["accent", "nav", "bogus", "Bad Key"],
+  "block_style_skip": ["hero"]
+}

@@ -15,6 +15,7 @@
 
 - 16+ pre-built tile types (hero, links, apps, bio, products, quote, stats, cta, faq, timeline, social, gallery, embed, contact, divider, footer, podcast, youtube)
 - Theme editor with presets (Neon City, Sunrise, Elegant Turquoise, Nordic, Pink Lady, Forest, Cocktail, Commander, Matrix)
+- **Installable layout themes**: drop a folder in `themes/` to replace the built-in Mosaic layout, WordPress-style
 - Drag & drop tile reordering
 - Media library with upload (JPEG/PNG/WebP/GIF — no SVG, for safety)
 - Contact form with honeypot anti-spam + email notification
@@ -390,6 +391,10 @@ At a glance, six files:
 6. `admin-src/src/components/BlockPreview.vue` (dashboard preview — optional)
 
 The admin SPA reads the schema from `/api/types` at runtime — no SPA rebuild is needed for new blocks that use existing field types.
+
+## Creating a layout theme
+
+See **[themes/README.md](themes/README.md)**: folder layout, `theme.json` manifest and the `$site` template API (blocks, settings, translations, head/meta, scripts). Installed themes are ignored by git and preserved by the in-app updater.
 
 ## Security
 

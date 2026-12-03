@@ -6,6 +6,7 @@ parameters:
     excludePaths:
         - app/Templates/blocks/*
         - app/Templates/layout.php
+        - app/Templates/partials/*
     ignoreErrors:
         # Slim\App ha un type-template TContainerInterface non-covariante. Il nostro
         # bootstrap.php ritorna un App<ContainerInterface|null> identico all'expected,

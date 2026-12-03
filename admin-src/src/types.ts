@@ -146,6 +146,7 @@ export interface HeroData {
    */
   title_image?: string
   subtitle?: string
+  roles?: string
 }
 
 export interface LinkItem {
@@ -185,6 +186,7 @@ export interface AppItem {
 export interface AppsData {
   title?: string
   subtitle?: string
+  soon_label?: string
   columns?: '1' | '2' | '3'
   items?: AppItem[]
 }
@@ -306,6 +308,9 @@ export interface PodcastData {
   apple_url?: string
   spotify_url?: string
   site_url?: string
+  site_label?: string
+  site_logo?: string
+  since?: number
   description?: string
   preferred_player?: 'auto' | 'spotify' | 'apple' | 'none'
   /** @deprecated legacy single-URL field, replaced by the 3 specific URLs */
@@ -380,13 +385,21 @@ export interface TimelineData {
 
 export interface SkillItem {
   name?: string
+  brand?: string
+  since?: number
   level?: string
   category?: string
   icon?: string
 }
+export interface SkillLevel {
+  label?: string
+  description?: string
+  inline?: boolean
+}
 export interface SkillsData {
   title?: string
   subtitle?: string
+  levels?: SkillLevel[]
   items?: SkillItem[]
 }
 
@@ -528,6 +541,17 @@ export interface Theme {
     image?: string
   }
   mode: 'auto' | 'dark' | 'light'
+  skin?: string
+}
+
+export interface ThemeSkin {
+  id: string
+  label: Record<string, string>
+  description: Record<string, string>
+  icon: string
+  version: string
+  block_style: string[]
+  block_style_skip: string[]
 }
 
 // =====================================================================
@@ -566,13 +590,7 @@ export interface Submission {
    *   - 'error'        SMTP exception (see mail_error for the message)
    *   - null           attempt not recorded (row inserted before the migration)
    */
-  mail_status:
-    | 'sent'
-    | 'no_dsn'
-    | 'no_recipient'
-    | 'unverified_recipient'
-    | 'error'
-    | null
+  mail_status: 'sent' | 'no_dsn' | 'no_recipient' | 'unverified_recipient' | 'error' | null
   mail_error: string | null
 }
 

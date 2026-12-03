@@ -204,6 +204,28 @@
     "titleSizeSmall": "Small",
     "titleSizeStandard": "Standard",
     "titleSizeLarge": "Large",
+    "section": {
+      "title": "Section",
+      "hint": "Settings of the active theme for this block.",
+      "accent": "Color",
+      "accentTheme": "Theme main color",
+      "layout": "Layout",
+      "layouts": {
+        "auto": "Auto",
+        "left": "Title left",
+        "right": "Title right",
+        "stack": "Title on top"
+      },
+      "nav": "Menu label",
+      "navHelp": "Name in the side menu and in the mobile chips. Empty = not in the menu.",
+      "path": "Path",
+      "pathHelp": "Small code-style label above the title.",
+      "ghost": "Background word",
+      "ghostHelp": "Large outlined word behind the section, visible on desktop.",
+      "unit": "Counter",
+      "unitPlaceholder": "project, projects",
+      "unitHelp": "Singular and plural separated by a comma. Shows the number of items under the title."
+    },
     "loading": "Loading…",
     "previewSavedNotice": "The preview shows the last saved version. {save} to see the current changes.",
     "previewHint": "Isolated preview of this tile. Save to refresh.",
@@ -299,6 +321,15 @@
       "mobileDesktop": "Like desktop",
       "mobileMinimal": "Save space",
       "mobileHint": "On smartphones, the {minimal} mode can be useful: it hides the tile shape for less margin and more screen for content. Tiles disappear: borders, radius and background are not applied on mobile, vertical spacing between tiles stays the same as desktop. On desktop nothing changes."
+    },
+    "skin": {
+      "title": "Page layout",
+      "hint": "How blocks are arranged on the public page. The change shows in the preview after saving.",
+      "mosaic": {
+        "label": "Mosaic",
+        "description": "Tiles side by side on two columns, the classic tylio layout."
+      },
+      "install": "More themes: copy the theme folder into themes/ on the server and reload this page."
     },
     "background": {
       "title": "Background",

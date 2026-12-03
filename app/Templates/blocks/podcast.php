@@ -73,7 +73,7 @@ if ($siteUrl !== '') {
     $buttons[] = [
         'url' => $siteUrl,
         'icon' => 'lucide:globe',
-        'label' => 'Sito',
+        'label' => trim((string)($data['site_label'] ?? '')) ?: 'Sito',
         'platform' => 'site',
     ];
 }

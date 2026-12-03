@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api'
-import type { Block, BlockType } from '../types'
+import type { Block, BlockType, ThemeSkin } from '../types'
 import Field from '../components/Field.vue'
 import { useConfirm } from '../composables/useConfirm'
 
@@ -22,6 +22,8 @@ const type = ref<BlockType | null>(null)
 // watch and marked the page "modified" before the user touched anything).
 // Also makes "discard changes" trivial: re-parse the saved JSON.
 const savedSnapshot = ref<string>('')
+const activeSkin = ref<ThemeSkin | null>(null)
+const isSections = computed(() => activeSkin.value !== null)
 const saving = ref(false)
 const cacheBust = ref(Date.now())
 
@@ -54,7 +56,12 @@ function normalizeLegacyData(b: Block): void {
 }
 
 onMounted(async () => {
-  const [{ blocks }, { types }] = await Promise.all([api.listBlocks(), api.types()])
+  const [{ blocks }, { types }, { theme, skins }] = await Promise.all([
+    api.listBlocks(),
+    api.types(),
+    api.getTheme(),
+  ])
+  activeSkin.value = (skins ?? []).find((s) => s.id === theme.skin) ?? null
   const b = blocks.find((x) => x.id === Number(props.id))
   if (!b) {
     router.push('/')
@@ -198,6 +205,49 @@ const currentTitleSize = computed<TitleSize>({
 // but not in the frontend types) still hit the "show control" path
 // because they all have a title field in the registry.
 const NO_SECTION_TITLE = new Set(['hero', 'divider', 'footer', 'cta'])
+const SECTION_ACCENTS = {
+  cyan: '#8be9fd',
+  green: '#50fa7b',
+  orange: '#ffb86c',
+  pink: '#ff79c6',
+  purple: '#bd93f9',
+  red: '#ff5555',
+  yellow: '#f1fa8c',
+} as const
+const SECTION_LAYOUTS = [
+  { id: '', icon: 'lucide:wand-sparkles' },
+  { id: 'left', icon: 'lucide:panel-left' },
+  { id: 'right', icon: 'lucide:panel-right' },
+  { id: 'stack', icon: 'lucide:rows-2' },
+] as const
+function hasStyle(key: string): boolean {
+  return activeSkin.value?.block_style.includes(key) ?? false
+}
+const showSectionPanel = computed(
+  () =>
+    !!activeSkin.value &&
+    activeSkin.value.block_style.length > 0 &&
+    !!type.value &&
+    !activeSkin.value.block_style_skip.includes(type.value.id),
+)
+
+function styleValue(key: string): string {
+  const v = (block.value?.style as Record<string, unknown> | undefined)?.[key]
+  return typeof v === 'string' ? v : ''
+}
+
+function setStyle(key: string, value: string) {
+  if (!block.value) return
+  const cur = { ...((block.value.style ?? {}) as Record<string, unknown>) }
+  if (value === '') delete cur[key]
+  else cur[key] = value
+  block.value.style = cur
+}
+
+function inputValue(e: Event): string {
+  return (e.target as HTMLInputElement).value
+}
+
 const showTitleSizeControl = computed(() => {
   const id = type.value?.id
   if (!id) return false
@@ -340,8 +390,97 @@ async function applyDividerToAll() {
         <!-- Layout: width in the desktop mosaic (mobile is always 1 column).
              Per-block override; reset clears the override and returns to
              the default. -->
+        <div v-if="showSectionPanel" class="pb-4 mb-4 border-b border-white/5">
+          <p class="text-sm font-medium text-ink-100 mb-1">{{ t('editBlock.section.title') }}</p>
+          <p class="text-xs text-ink-300 mb-4">{{ t('editBlock.section.hint') }}</p>
+          <div v-if="hasStyle('accent')" class="flex items-center gap-3 mb-4 flex-wrap">
+            <span class="text-sm text-ink-100">{{ t('editBlock.section.accent') }}</span>
+            <div
+              class="flex gap-1.5 flex-wrap"
+              role="group"
+              :aria-label="t('editBlock.section.accent')"
+            >
+              <button
+                type="button"
+                class="sx-swatch sx-swatch--theme"
+                :class="{ 'is-active': styleValue('accent') === '' }"
+                :title="t('editBlock.section.accentTheme')"
+                @click="setStyle('accent', '')"
+              >
+                <iconify-icon icon="lucide:palette" width="12"></iconify-icon>
+              </button>
+              <button
+                v-for="(hex, name) in SECTION_ACCENTS"
+                :key="name"
+                type="button"
+                class="sx-swatch"
+                :class="{ 'is-active': styleValue('accent') === name }"
+                :style="{ background: hex }"
+                :title="name"
+                @click="setStyle('accent', name)"
+              ></button>
+            </div>
+          </div>
+          <div v-if="hasStyle('layout')" class="flex items-center gap-3 mb-4 flex-wrap">
+            <span class="text-sm text-ink-100">{{ t('editBlock.section.layout') }}</span>
+            <div class="span-seg" role="group" :aria-label="t('editBlock.section.layout')">
+              <button
+                v-for="l in SECTION_LAYOUTS"
+                :key="l.id"
+                type="button"
+                class="span-seg__btn"
+                :class="{ 'is-active': styleValue('layout') === l.id }"
+                @click="setStyle('layout', l.id)"
+              >
+                <iconify-icon :icon="l.icon" width="14"></iconify-icon>
+                {{ t(`editBlock.section.layouts.${l.id || 'auto'}`) }}
+              </button>
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-x-4">
+            <div v-if="hasStyle('nav')" class="field">
+              <label>{{ t('editBlock.section.nav') }}</label>
+              <input
+                type="text"
+                :value="styleValue('nav')"
+                @input="setStyle('nav', inputValue($event))"
+              />
+              <p class="text-xs text-ink-300 mt-1">{{ t('editBlock.section.navHelp') }}</p>
+            </div>
+            <div v-if="hasStyle('path')" class="field">
+              <label>{{ t('editBlock.section.path') }}</label>
+              <input
+                type="text"
+                :value="styleValue('path')"
+                placeholder="~/progetti"
+                @input="setStyle('path', inputValue($event))"
+              />
+              <p class="text-xs text-ink-300 mt-1">{{ t('editBlock.section.pathHelp') }}</p>
+            </div>
+            <div v-if="hasStyle('ghost')" class="field">
+              <label>{{ t('editBlock.section.ghost') }}</label>
+              <input
+                type="text"
+                :value="styleValue('ghost')"
+                @input="setStyle('ghost', inputValue($event))"
+              />
+              <p class="text-xs text-ink-300 mt-1">{{ t('editBlock.section.ghostHelp') }}</p>
+            </div>
+            <div v-if="hasStyle('unit')" class="field">
+              <label>{{ t('editBlock.section.unit') }}</label>
+              <input
+                type="text"
+                :value="styleValue('unit')"
+                :placeholder="t('editBlock.section.unitPlaceholder')"
+                @input="setStyle('unit', inputValue($event))"
+              />
+              <p class="text-xs text-ink-300 mt-1">{{ t('editBlock.section.unitHelp') }}</p>
+            </div>
+          </div>
+        </div>
+
         <div
-          v-if="type.id !== 'footer' && type.id !== 'divider'"
+          v-if="!isSections && type.id !== 'footer' && type.id !== 'divider'"
           class="flex items-center gap-3 pb-4 mb-4 border-b border-white/5 flex-wrap"
         >
           <span class="text-sm font-medium text-ink-100">{{ t('editBlock.spanLabel') }}</span>
@@ -388,7 +527,10 @@ async function applyDividerToAll() {
              Default left is not persisted. Applied via .m-tile--align-{x}
              class on the public <article>. Universal — every block type
              accepts this control. -->
-        <div class="flex items-center gap-3 pb-4 mb-4 border-b border-white/5 flex-wrap">
+        <div
+          v-if="!isSections"
+          class="flex items-center gap-3 pb-4 mb-4 border-b border-white/5 flex-wrap"
+        >
           <span class="text-sm font-medium text-ink-100">{{ t('editBlock.alignLabel') }}</span>
           <div class="span-seg" role="group" :aria-label="t('editBlock.alignLabel')">
             <button
@@ -425,7 +567,10 @@ async function applyDividerToAll() {
              global tile-style. "Default" = the block inherits the theme's
              tile style. "No background" = transparent, no border, no
              shadow, content edge-to-edge. -->
-        <div class="flex items-center gap-3 pb-4 mb-4 border-b border-white/5 flex-wrap">
+        <div
+          v-if="!isSections"
+          class="flex items-center gap-3 pb-4 mb-4 border-b border-white/5 flex-wrap"
+        >
           <span class="text-sm font-medium text-ink-100">{{ t('editBlock.background') }}</span>
           <div class="span-seg" role="group" :aria-label="t('editBlock.background')">
             <button
@@ -456,7 +601,7 @@ async function applyDividerToAll() {
              blocks without a section title (hero, divider, footer, cta)
              the control is hidden. -->
         <div
-          v-if="showTitleSizeControl"
+          v-if="showTitleSizeControl && !isSections"
           class="flex items-center gap-3 pb-4 mb-4 border-b border-white/5 flex-wrap"
         >
           <span class="text-sm font-medium text-ink-100">{{ t('editBlock.titleSize') }}</span>
@@ -609,5 +754,23 @@ async function applyDividerToAll() {
   background: rgb(var(--ink-100-rgb));
   color: rgb(var(--ink-900-rgb));
   font-weight: 500;
+}
+.sx-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  box-shadow: 0 0 0 1px rgb(var(--ink-700-rgb));
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  color: rgb(var(--ink-300-rgb));
+}
+.sx-swatch--theme {
+  background: rgb(var(--ink-800-rgb));
+}
+.sx-swatch.is-active {
+  border-color: rgb(var(--ink-900-rgb));
+  box-shadow: 0 0 0 2px rgb(var(--ink-100-rgb));
 }
 </style>

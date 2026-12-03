@@ -2,6 +2,8 @@
 /data/
 /uploads/
 /favicons/
+/themes/*
+!/themes/README.md
 /admin/
 /admin-src/node_modules/
 /admin-src/dist/

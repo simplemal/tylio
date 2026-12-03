@@ -17,6 +17,14 @@ use Tylio\Util\Markdown;
  */
 class Renderer
 {
+    public const BLOCK_STYLE_KEYS = ['accent', 'layout', 'nav', 'path', 'ghost', 'unit'];
+
+    protected ?ThemeSite $site = null;
+
+    private ?array $themesCache = null;
+
+    private array $bootedThemes = [];
+
     public function __construct(
         protected DB $db,
         protected BlockRegistry $registry,
@@ -293,8 +301,9 @@ class Renderer
         // Layout plan: full page render → planLayout (handles groups +
         // grid coords). Single-block edit preview → just one unit, no
         // grid placement (the preview iframe is a 1-col canvas anyway).
+        $skin = $this->skin($theme);
         if ($onlyId === null) {
-            $units = $this->planLayout($blocks);
+            $units = $skin === 'mosaic' ? $this->planLayout($blocks) : $this->flattenBlocks($blocks);
         } else {
             $units = array_map(
                 fn($b) => ['block' => $b, 'grid' => ''],
@@ -302,11 +311,175 @@ class Renderer
             );
         }
 
+        return $this->renderLayout($skin, $this->config->path('app/Templates/layout.php'), [
+            'theme' => $theme,
+            'settings' => $settings,
+            'blocks' => $blocks,
+            'units' => $units,
+            'adminMaintenanceBanner' => $adminMaintenanceBanner,
+        ]);
+    }
+
+    protected function renderLayout(string $skin, string $mosaicLayout, array $vars): string
+    {
+        $layout = $skin === 'mosaic' ? $mosaicLayout : ($this->templatePath('layout.php', $skin) ?? $mosaicLayout);
+        $vars['renderer'] = $this;
+        $vars['appUrl'] = $this->config->appUrl();
+        $this->bootTheme($skin);
+        $previous = $this->site;
+        $this->site = new ThemeSite($this, $skin, $vars);
+        $vars['site'] = $this->site;
+        try {
+            return self::includeTemplate($layout, $vars);
+        } finally {
+            $this->site = $previous;
+        }
+    }
+
+    public static function includeTemplate(string $__file, array $__vars): string
+    {
+        extract($__vars, EXTR_SKIP);
         ob_start();
-        $renderer = $this;
-        $appUrl = $this->config->appUrl();
-        require $this->config->path('app/Templates/layout.php');
+        try {
+            require $__file;
+        } catch (\Throwable $e) {
+            ob_end_clean();
+            throw $e;
+        }
         return (string)ob_get_clean();
+    }
+
+    public function skin(array $theme): string
+    {
+        $skin = $theme['skin'] ?? 'mosaic';
+        return is_string($skin) && isset($this->installedThemes()[$skin]) ? $skin : 'mosaic';
+    }
+
+    public function themesDir(): string
+    {
+        return $this->config->path('themes');
+    }
+
+    public function themeDir(string $skin): ?string
+    {
+        return isset($this->installedThemes()[$skin]) ? $this->themesDir() . '/' . $skin : null;
+    }
+
+    public function installedThemes(): array
+    {
+        if ($this->themesCache !== null) return $this->themesCache;
+        $out = [];
+        foreach (glob($this->themesDir() . '/*/theme.json') ?: [] as $manifest) {
+            $dir = dirname($manifest);
+            $name = basename($dir);
+            if ($name === 'mosaic' || !preg_match('/^[a-z0-9_]{1,40}$/', $name) || !is_file($dir . '/layout.php')) continue;
+            $raw = json_decode((string)file_get_contents($manifest), true);
+            $out[$name] = self::sanitizeManifest($name, is_array($raw) ? $raw : []);
+        }
+        ksort($out);
+        return $this->themesCache = $out;
+    }
+
+    public static function sanitizeManifest(string $name, array $raw): array
+    {
+        $text = static function (mixed $v, string $fallback): array {
+            if (is_string($v)) $v = ['en' => $v];
+            $out = [];
+            foreach (is_array($v) ? $v : [] as $lang => $str) {
+                if (is_string($lang) && preg_match('/^[a-z]{2}$/', $lang) && is_string($str) && trim($str) !== '') {
+                    $out[$lang] = mb_substr(trim($str), 0, 300);
+                }
+            }
+            return $out ?: ['en' => $fallback];
+        };
+        $list = static function (mixed $v, ?array $allowed = null): array {
+            $out = [];
+            foreach (is_array($v) ? $v : [] as $item) {
+                if (!is_string($item) || !preg_match('/^[a-z0-9_]{1,40}$/', $item)) continue;
+                if ($allowed !== null && !in_array($item, $allowed, true)) continue;
+                $out[] = $item;
+            }
+            return array_values(array_unique($out));
+        };
+        $icon = is_string($raw['icon'] ?? null) && preg_match('/^[a-z0-9-]+:[a-z0-9-]+$/', $raw['icon']) ? $raw['icon'] : 'lucide:palette';
+        $version = is_string($raw['version'] ?? null) && preg_match('/^[0-9A-Za-z.+-]{1,20}$/', $raw['version']) ? $raw['version'] : '';
+        return [
+            'id' => $name,
+            'label' => $text($raw['label'] ?? null, $name),
+            'description' => $text($raw['description'] ?? null, ''),
+            'icon' => $icon,
+            'version' => $version,
+            'block_style' => $list($raw['block_style'] ?? null, static::BLOCK_STYLE_KEYS),
+            'block_style_skip' => $list($raw['block_style_skip'] ?? null),
+        ];
+    }
+
+    public function bootTheme(string $skin): void
+    {
+        if ($skin === 'mosaic' || isset($this->bootedThemes[$skin])) return;
+        $dir = $this->themeDir($skin);
+        if ($dir === null) return;
+        $this->bootedThemes[$skin] = true;
+        if (is_dir($dir . '/locales')) $this->i18n->addOverlayDir($dir . '/locales');
+        if (is_file($dir . '/functions.php')) self::includeTemplate($dir . '/functions.php', ['renderer' => $this]);
+    }
+
+    public function site(): ?ThemeSite
+    {
+        return $this->site;
+    }
+
+    public function templatePath(string $name, string $skin = 'mosaic'): ?string
+    {
+        if (!preg_match('#^[a-z0-9_]+(/[a-z0-9_]+)*\.(php|css|js)$#', $name)) return null;
+        foreach ($this->templateDirs($skin) as $dir) {
+            $path = $dir . '/' . $name;
+            if (is_file($path)) return $path;
+        }
+        return null;
+    }
+
+    public function hasSkinTemplate(string $type, string $skin): bool
+    {
+        $dir = $skin === 'mosaic' ? null : $this->themeDir($skin);
+        if ($dir === null || !preg_match('/^[a-z0-9_]+$/', $type)) return false;
+        return is_file($dir . '/blocks/' . $type . '.php');
+    }
+
+    public function coreTemplatesDir(): string
+    {
+        return dirname(__DIR__) . '/Templates';
+    }
+
+    protected function templateDirs(string $skin): array
+    {
+        $base = $this->coreTemplatesDir();
+        $dir = $skin === 'mosaic' ? null : $this->themeDir($skin);
+        return $dir === null ? [$base] : [$dir, $base];
+    }
+
+    public function flattenBlocks(array $blocks): array
+    {
+        $present = [];
+        foreach ($blocks as $b) $present[(int)($b['id'] ?? 0)] = true;
+        $childrenByParent = [];
+        foreach ($blocks as $b) {
+            $pid = $b['parent_id'] ?? null;
+            if ($pid !== null && isset($present[(int)$pid])) $childrenByParent[(int)$pid][] = $b;
+        }
+        $units = [];
+        foreach ($blocks as $b) {
+            $pid = $b['parent_id'] ?? null;
+            if ($pid !== null && isset($present[(int)$pid])) continue;
+            if (($b['type'] ?? '') === 'group') {
+                foreach ($childrenByParent[(int)$b['id']] ?? [] as $kid) {
+                    $units[] = ['block' => $kid, 'grid' => ''];
+                }
+                continue;
+            }
+            $units[] = ['block' => $b, 'grid' => ''];
+        }
+        return $units;
     }
 
     /**
@@ -465,18 +638,31 @@ class Renderer
 
     public function renderBlock(array $block, array $theme): string
     {
-        $type = $block['type'];
-        $tpl = $this->config->path("app/Templates/blocks/$type.php");
-        if (!file_exists($tpl)) {
+        return $this->renderBlockWithSkin($block, $theme, $this->skin($theme));
+    }
+
+    public function renderBaseBlock(array $block, array $theme): string
+    {
+        return $this->renderBlockWithSkin($block, $theme, 'mosaic');
+    }
+
+    protected function renderBlockWithSkin(array $block, array $theme, string $skin): string
+    {
+        $type = (string)($block['type'] ?? '');
+        $tpl = preg_match('/^[a-z0-9_]+$/', $type) ? $this->templatePath("blocks/$type.php", $skin) : null;
+        if ($tpl === null) {
             return '<!-- block type not implemented: ' . htmlspecialchars($type) . ' -->';
         }
-        ob_start();
-        $renderer = $this;
-        $data = $block['data'];
-        $style = $block['style'];
-        $blockId = (int)$block['id'];
-        require $tpl;
-        return (string)ob_get_clean();
+        $this->bootTheme($skin);
+        return self::includeTemplate($tpl, [
+            'renderer' => $this,
+            'site' => $this->site ?? new ThemeSite($this, $skin, ['theme' => $theme]),
+            'block' => $block,
+            'theme' => $theme,
+            'data' => $block['data'] ?? [],
+            'style' => $block['style'] ?? [],
+            'blockId' => (int)($block['id'] ?? 0),
+        ]);
     }
 
     public function settingsValue(array $settings, string $key, mixed $default = ''): mixed

@@ -31,7 +31,12 @@ class ThemeController
 
     public function show(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
-        return AuthController::json($response, ['theme' => $this->renderer->loadTheme()]);
+        return AuthController::json($response, ['theme' => $this->renderer->loadTheme(), 'skins' => $this->skinOptions()]);
+    }
+
+    protected function skinOptions(): array
+    {
+        return array_values($this->renderer->installedThemes());
     }
 
     public function publicTheme(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
@@ -167,10 +172,15 @@ class ThemeController
             $out['background'] = $bg;
         }
 
+        if (isset($theme['skin']) && is_string($theme['skin'])
+            && ($theme['skin'] === 'mosaic' || isset($this->renderer->installedThemes()[$theme['skin']]))) {
+            $out['skin'] = $theme['skin'];
+        }
+
         // Preserve any opt-in sections that the renderer doesn't
         // interpolate into CSS (e.g. flags, semantic-version markers).
         foreach ($theme as $k => $v) {
-            if (in_array($k, ['palette', 'font', 'tile', 'background'], true)) continue;
+            if (in_array($k, ['palette', 'font', 'tile', 'background', 'skin'], true)) continue;
             if (!preg_match('/^[a-z_][a-z0-9_]*$/i', $k)) continue;
             // Only allow scalar or shallow arrays — no nested objects with
             // string values that could re-introduce the injection vector.

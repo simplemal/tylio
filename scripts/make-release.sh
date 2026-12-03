@@ -221,6 +221,8 @@ if command -v rsync >/dev/null 2>&1; then
     --exclude='data/' \
     --exclude='uploads/' \
     --exclude='favicons/' \
+    --include='themes/README.md' \
+    --exclude='themes/*' \
     --exclude='.env' \
     --exclude='tylio-admin-bundle-*.tar.gz' \
     --exclude='tylio-source-*.tar.gz' \
@@ -242,6 +244,7 @@ else
          "$SOURCE_STAGING_TYLIO/.phpstan-cache" \
          "$SOURCE_STAGING_TYLIO/.phpunit.cache"
   rm -f "$SOURCE_STAGING_TYLIO/.env" "$SOURCE_STAGING_TYLIO/"tylio-*.tar.gz
+  [ -d "$SOURCE_STAGING_TYLIO/themes" ] && find "$SOURCE_STAGING_TYLIO/themes" -mindepth 1 -maxdepth 1 ! -name README.md -exec rm -rf {} +
 fi
 # Sanity check the staging dir before tarring.
 [[ -d "$SOURCE_STAGING_TYLIO/app" ]] || die "Source staging missing app/ — aborting"
