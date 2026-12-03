@@ -6,6 +6,43 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.6.0 — 2026-12-03
+
+### Added — temi installabili in `themes/`
+
+La pagina pubblica può usare un layout diverso dal Mosaico installando un tema in `themes/<nome>/`, sul modello dei temi WordPress. In Admin → Tema → Impaginazione compaiono il Mosaico (predefinito, integrato) e i temi installati, con nome e descrizione presi dal loro manifest. Senza temi, o con un tema rimosso, il sito torna al Mosaico, che resta identico alla v0.5.2.
+
+Struttura di un tema:
+
+- `theme.json` — etichetta e descrizione per lingua, icona, versione, controlli per blocco (`block_style`, `block_style_skip`).
+- `layout.php` — layout completo della pagina (obbligatorio).
+- `functions.php` — facoltativo, caricato una volta prima del rendering.
+- `blocks/<tipo>.php` — template per blocco; se manca si usa quello del core.
+- `partials/`, `locales/<lingua>.php` (unite alle traduzioni), CSS/JS letti con `$site->asset()` e messi inline per la CSP.
+
+I template ricevono `$site` (`Tylio\Services\ThemeSite`): `blocks()`, `blocksOfType()`, `firstBlock()`, `setting()`, `option()`, `locale()`, `t()`, `e()`, `url()`, `markdown()`, `render()`, `renderBase()`, `hasTemplate()`, `partial()`, `head()`, `cssVars()`, `fontsHref()`, `asset()`, `adminBanner()`, `scripts()`. Documentazione completa in `themes/README.md`.
+
+La cartella `themes/` (tranne il README) è ignorata da git, esclusa dai tarball di rilascio e preservata dall'aggiornamento in-app: i temi installati sopravvivono agli update e restano privati.
+
+### Added — campi facoltativi dei blocchi
+
+Usati dai temi che li supportano, ignorati dal Mosaico: hero `roles`; apps `soon_label`; skills `levels[]` e per voce `brand`, `since`; podcast `site_label`, `site_logo`, `since`. Stile per blocco `style.accent|nav|path|layout|ghost|unit`, mostrato nel pannello "Sezione" solo per i controlli dichiarati dal tema attivo. Dati JSON additivi, nessuna migrazione.
+
+### Changed
+
+- Il layout base è diviso in partial riusabili in `app/Templates/partials/` (meta_vars, head_meta, jsonld, maintenance_banner, scripts, social_icons, theme_head).
+- Il bottone del sito nel blocco podcast usa `site_label` se impostato (prima era fisso "Sito").
+- Con un tema diverso dal Mosaico attivo, l'editor del blocco nasconde i controlli specifici del Mosaico (span, allineamento, sfondo, dimensione titolo).
+
+### Files
+
+- `tylio/app/Services/Renderer.php`, `tylio/app/Services/ThemeSite.php` (nuovo), `tylio/app/Services/I18n.php`
+- `tylio/app/Controllers/ThemeController.php`, `tylio/app/Services/UpdateApplier.php`, `tylio/scripts/make-release.sh`
+- `tylio/app/Templates/partials/*`, `tylio/themes/README.md` (nuovo)
+- `tylio/admin-src/src/views/Theme.vue`, `tylio/admin-src/src/views/EditBlock.vue`
+- `tylio-platform/src/Services/TenantRenderer.php`, `tylio-platform/src/Templates/partials/meta_vars.php`, `tylio-platform/src/Controllers/TenantThemeController.php`
+
+
 ## v0.5.2 — 2026-05-18
 
 ### Fixed — dopo "Ottimizza ora", il banner "Troppo grande" tornava al refresh
