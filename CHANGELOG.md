@@ -6,6 +6,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.8.0 — 2026-12-04
+
+### Added — pagine di dettaglio dei progetti
+
+Nella tessera App / Progetti ogni progetto può avere una pagina interna del sito: si attiva con "Pagina di dettaglio", si sceglie l'indirizzo (es. `ripkie` → `/ripkie`) e si scrive il contenuto in Markdown. La pagina mostra nome, tagline, tag, icona, copertina, testo e pulsanti per sito e store, più il footer del sito; la card del progetto porta lì invece che all'URL esterno. Ogni pagina ha titolo, descrizione, URL canonico e immagine social propri ed è elencata nella sitemap. Indirizzi riservati (admin, api, uploads…) o non validi non creano pagine; un indirizzo inesistente restituisce la pagina 404. Funziona anche per i siti della piattaforma; i temi possono fornire un proprio `blocks/project.php`.
+
+### Changed
+
+- Le icone dell'App Store e di Google Play sono ora un partial condiviso (`partials/app_stores.php`).
+
+### Files
+
+- `tylio/app/Services/Renderer.php`, `tylio/app/Controllers/PageController.php`, `tylio/app/routes.php`, `tylio/app/Services/BlockRegistry.php`, `tylio/app/Locales/{it,en}.php`
+- `tylio/app/Templates/blocks/{apps,project}.php`, `tylio/app/Templates/partials/{app_stores,meta_vars,head_meta}.php`, `tylio/app/Templates/public.css`
+- `tylio/tests/Unit/ProjectPageTest.php`
+- `tylio-platform/src/Services/TenantRenderer.php`, `tylio-platform/src/Controllers/TenantPageController.php`, `tylio-platform/src/routes.php`, `tylio-platform/src/Templates/{site_layout.php,public.css}`
+
+
 ## v0.7.1 — 2026-12-04
 
 ### Added — icona personalizzata nei profili Social
