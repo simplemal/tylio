@@ -96,6 +96,10 @@ onMounted(async () => {
     router.push('/')
     return
   }
+  if (b.type === 'page') {
+    router.replace(`/pages/${b.id}`)
+    return
+  }
   normalizeLegacyData(b)
   block.value = b
   type.value = types.find((tt) => tt.id === b.type) || null

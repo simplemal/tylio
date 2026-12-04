@@ -60,7 +60,8 @@
     "settings": "Settings",
     "maintenance": "Maintenance",
     "logout": "Sign out",
-    "openSite": "Open site"
+    "openSite": "Open site",
+    "pages": "Pages"
   },
   "login": {
     "title": "Sign in",
@@ -839,7 +840,8 @@
     "removeItem": "Remove",
     "addItem": "Add {label}",
     "iconChange": "Change icon",
-    "iconSearch": "Search icon"
+    "iconSearch": "Search icon",
+    "pageNone": "None (the card links to the URL)"
   },
   "iconPicker": {
     "title": "Search icon",
@@ -882,5 +884,140 @@
   },
   "confirmDialog": {
     "defaultTitle": "Confirm?"
+  },
+  "pages": {
+    "eyebrow": "Content",
+    "title": "Pages",
+    "new": "New page",
+    "newTitle": "Page title",
+    "newTitlePlaceholder": "e.g. Ripkie",
+    "create": "Create and compose",
+    "untitled": "Untitled page",
+    "intro": "Pages open at their address but stay hidden: they are not on the home page, in the sitemap or on search engines until you link them to a project from Apps / Projects → Linked page.",
+    "empty": "No pages yet. Create the first one and compose it with blocks.",
+    "hidden": "Hidden",
+    "hiddenHelp": "Reachable only by people who know the address, with noindex and out of the sitemap.",
+    "linkedTo": "Linked to {name}",
+    "linkedHelp": "The project card links here and the page is in the sitemap.",
+    "delete": "Delete page",
+    "deleteConfirm": "Delete this page? This cannot be undone.",
+    "deleteLinkedConfirm": "This page is linked to {name}: the card will point to its URL again. Delete it? This cannot be undone."
+  },
+  "pageEditor": {
+    "back": "Back to pages",
+    "loading": "Loading…",
+    "open": "Open page",
+    "save": "Save",
+    "saved": "Saved",
+    "discard": "Discard changes",
+    "leave": "Leave without saving",
+    "leaveConfirm": "You have unsaved changes. Leave anyway?",
+    "title": "Title",
+    "titlePlaceholder": "Page title",
+    "slug": "Address",
+    "slugHelp": "Lowercase letters, numbers and hyphens.",
+    "slugErrors": {
+      "empty": "Pick an address: without it the page cannot be reached.",
+      "format": "Use only lowercase letters, numbers and single hyphens (max 60).",
+      "reserved": "This address is reserved by the system.",
+      "taken": "Another page already uses this address."
+    },
+    "seo": "Search engines and sharing",
+    "description": "Description",
+    "descriptionHelp": "Short text shown by Google and in link previews.",
+    "image": "Share image",
+    "imageHelp": "When empty, the first image of the page is used.",
+    "addBlock": "Add block",
+    "drag": "Drag to move",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "duplicate": "Duplicate",
+    "remove": "Remove",
+    "removeBlockConfirm": "Remove this block?",
+    "layoutTitle": "Block layout",
+    "preview": "Preview",
+    "previewReload": "Reload preview",
+    "previewHint": "Preview of the saved page.",
+    "previewDraft": "Preview of the unsaved changes.",
+    "types": {
+      "text": "Text",
+      "heading": "Heading",
+      "markdown": "Markdown",
+      "image": "Image",
+      "gallery": "Gallery",
+      "video": "Video",
+      "media_text": "Image and text",
+      "columns": "Columns",
+      "buttons": "Buttons",
+      "quote": "Quote",
+      "code": "Code",
+      "separator": "Separator",
+      "spacer": "Spacer"
+    },
+    "layout": {
+      "width": "Width",
+      "align": "Alignment",
+      "spaceTop": "Space above",
+      "spaceBottom": "Space below",
+      "background": "Background",
+      "left": "Left",
+      "center": "Center",
+      "right": "Right",
+      "widths": {
+        "text": "Text",
+        "wide": "Wide",
+        "full": "Full"
+      },
+      "backgrounds": {
+        "none": "None",
+        "soft": "Soft",
+        "accent": "Accent",
+        "dark": "Dark"
+      }
+    },
+    "space": {
+      "none": "0",
+      "s": "S",
+      "m": "M",
+      "l": "L",
+      "xl": "XL"
+    },
+    "rich": {
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "strike": "Strikethrough",
+      "code": "Code",
+      "link": "Link",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "bullet": "Bullet list",
+      "ordered": "Numbered list",
+      "quote": "Quote",
+      "undo": "Undo",
+      "redo": "Redo",
+      "linkPrompt": "Link address (empty to remove it)"
+    },
+    "fields": {
+      "headingPlaceholder": "Heading text",
+      "markdownPlaceholder": "Markdown text",
+      "alt": "Alternative text",
+      "caption": "Caption",
+      "imageLink": "Image link (optional)",
+      "galleryColumns": "Columns",
+      "addImage": "Add image",
+      "videoUrl": "YouTube or Vimeo URL",
+      "imageSide": "Image on",
+      "columnCount": "Columns",
+      "buttonLabel": "Label",
+      "buttonUrl": "URL",
+      "buttonPrimary": "Filled",
+      "buttonGhost": "Outline",
+      "addButton": "Add button",
+      "quoteText": "Quote text",
+      "quoteCite": "Author or source",
+      "codePlaceholder": "Code",
+      "spacerSize": "Height"
+    }
   }
 }

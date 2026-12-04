@@ -60,7 +60,8 @@
     "settings": "Impostazioni",
     "maintenance": "Manutenzione",
     "logout": "Esci",
-    "openSite": "Apri sito"
+    "openSite": "Apri sito",
+    "pages": "Pagine"
   },
   "login": {
     "title": "Accedi",
@@ -839,7 +840,8 @@
     "removeItem": "Rimuovi",
     "addItem": "Aggiungi {label}",
     "iconChange": "Cambia icona",
-    "iconSearch": "Cerca icona"
+    "iconSearch": "Cerca icona",
+    "pageNone": "Nessuna (la card porta all’URL)"
   },
   "iconPicker": {
     "title": "Cerca icona",
@@ -882,5 +884,140 @@
   },
   "confirmDialog": {
     "defaultTitle": "Confermi?"
+  },
+  "pages": {
+    "eyebrow": "Contenuti",
+    "title": "Pagine",
+    "new": "Nuova pagina",
+    "newTitle": "Titolo della pagina",
+    "newTitlePlaceholder": "es. Ripkie",
+    "create": "Crea e componi",
+    "untitled": "Pagina senza titolo",
+    "intro": "Le pagine si aprono al loro indirizzo ma restano nascoste: non compaiono in home, nella sitemap né sui motori di ricerca finché non le colleghi a un progetto da App / Progetti → Pagina collegata.",
+    "empty": "Nessuna pagina. Crea la prima e componila a blocchi.",
+    "hidden": "Nascosta",
+    "hiddenHelp": "Raggiungibile solo da chi conosce l’indirizzo, con noindex e fuori dalla sitemap.",
+    "linkedTo": "Collegata a {name}",
+    "linkedHelp": "La card del progetto porta qui e la pagina è nella sitemap.",
+    "delete": "Elimina pagina",
+    "deleteConfirm": "Eliminare questa pagina? Non si può annullare.",
+    "deleteLinkedConfirm": "Questa pagina è collegata a {name}: la card tornerà a puntare al suo URL. Eliminarla? Non si può annullare."
+  },
+  "pageEditor": {
+    "back": "Torna alle pagine",
+    "loading": "Caricamento…",
+    "open": "Apri pagina",
+    "save": "Salva",
+    "saved": "Salvato",
+    "discard": "Annulla modifiche",
+    "leave": "Esci senza salvare",
+    "leaveConfirm": "Ci sono modifiche non salvate. Uscire comunque?",
+    "title": "Titolo",
+    "titlePlaceholder": "Titolo della pagina",
+    "slug": "Indirizzo",
+    "slugHelp": "Lettere minuscole, numeri e trattini.",
+    "slugErrors": {
+      "empty": "Scegli un indirizzo: senza, la pagina non è raggiungibile.",
+      "format": "Usa solo lettere minuscole, numeri e trattini singoli (max 60).",
+      "reserved": "Questo indirizzo è riservato dal sistema.",
+      "taken": "Un’altra pagina usa già questo indirizzo."
+    },
+    "seo": "Motori di ricerca e condivisioni",
+    "description": "Descrizione",
+    "descriptionHelp": "Testo breve mostrato da Google e nelle anteprime dei link.",
+    "image": "Immagine per le condivisioni",
+    "imageHelp": "Se vuota si usa la prima immagine della pagina.",
+    "addBlock": "Aggiungi blocco",
+    "drag": "Trascina per spostare",
+    "moveUp": "Sposta su",
+    "moveDown": "Sposta giù",
+    "duplicate": "Duplica",
+    "remove": "Rimuovi",
+    "removeBlockConfirm": "Rimuovere questo blocco?",
+    "layoutTitle": "Impaginazione del blocco",
+    "preview": "Anteprima",
+    "previewReload": "Ricarica anteprima",
+    "previewHint": "Anteprima della pagina salvata.",
+    "previewDraft": "Anteprima delle modifiche non ancora salvate.",
+    "types": {
+      "text": "Testo",
+      "heading": "Titolo",
+      "markdown": "Markdown",
+      "image": "Immagine",
+      "gallery": "Galleria",
+      "video": "Video",
+      "media_text": "Immagine e testo",
+      "columns": "Colonne",
+      "buttons": "Pulsanti",
+      "quote": "Citazione",
+      "code": "Codice",
+      "separator": "Separatore",
+      "spacer": "Spaziatore"
+    },
+    "layout": {
+      "width": "Larghezza",
+      "align": "Allineamento",
+      "spaceTop": "Spazio sopra",
+      "spaceBottom": "Spazio sotto",
+      "background": "Sfondo",
+      "left": "Sinistra",
+      "center": "Centro",
+      "right": "Destra",
+      "widths": {
+        "text": "Testo",
+        "wide": "Larga",
+        "full": "Piena"
+      },
+      "backgrounds": {
+        "none": "Nessuno",
+        "soft": "Tenue",
+        "accent": "Accento",
+        "dark": "Scuro"
+      }
+    },
+    "space": {
+      "none": "0",
+      "s": "S",
+      "m": "M",
+      "l": "L",
+      "xl": "XL"
+    },
+    "rich": {
+      "bold": "Grassetto",
+      "italic": "Corsivo",
+      "underline": "Sottolineato",
+      "strike": "Barrato",
+      "code": "Codice",
+      "link": "Link",
+      "h2": "Titolo 2",
+      "h3": "Titolo 3",
+      "bullet": "Elenco puntato",
+      "ordered": "Elenco numerato",
+      "quote": "Citazione",
+      "undo": "Annulla",
+      "redo": "Ripeti",
+      "linkPrompt": "Indirizzo del link (vuoto per rimuoverlo)"
+    },
+    "fields": {
+      "headingPlaceholder": "Testo del titolo",
+      "markdownPlaceholder": "Testo in Markdown",
+      "alt": "Testo alternativo",
+      "caption": "Didascalia",
+      "imageLink": "Link dell’immagine (opzionale)",
+      "galleryColumns": "Colonne",
+      "addImage": "Aggiungi immagine",
+      "videoUrl": "URL YouTube o Vimeo",
+      "imageSide": "Immagine a",
+      "columnCount": "Colonne",
+      "buttonLabel": "Testo",
+      "buttonUrl": "URL",
+      "buttonPrimary": "Pieno",
+      "buttonGhost": "Contorno",
+      "addButton": "Aggiungi pulsante",
+      "quoteText": "Testo della citazione",
+      "quoteCite": "Autore o fonte",
+      "codePlaceholder": "Codice",
+      "spacerSize": "Altezza"
+    }
   }
 }

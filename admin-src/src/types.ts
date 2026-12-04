@@ -45,6 +45,8 @@ export interface FieldDef {
     | 'range'
     | 'radio_cards'
     | 'inline_group'
+    | 'page'
+    | 'page_content'
   help?: string
   options?: FieldOption[]
   of?: FieldDef[]
@@ -90,6 +92,7 @@ export interface BlockType {
   category: string
   description: string
   span: 'full' | 'half'
+  hidden?: boolean
   fields: FieldDef[]
 }
 
@@ -119,6 +122,7 @@ export type BlockKind =
   | 'group'
   | 'divider'
   | 'footer'
+  | 'page'
 
 interface BaseBlock {
   id: number
@@ -184,6 +188,7 @@ export interface AppItem {
   app_store?: string
   play_store?: string
   tag?: string
+  page_id?: number
 }
 export interface AppsData {
   title?: string
@@ -450,6 +455,7 @@ export type Block =
   | (BaseBlock & { type: 'group'; data: GroupData })
   | (BaseBlock & { type: 'divider'; data: DividerData })
   | (BaseBlock & { type: 'footer'; data: FooterData })
+  | (BaseBlock & { type: 'page'; data: PageData })
 
 /** Payload accepted by `PUT /api/blocks/:id`. Every property is optional. */
 export interface BlockUpdate {
@@ -773,4 +779,65 @@ export class ApiError extends Error {
     this.data = data
     this.name = 'ApiError'
   }
+}
+
+export type RichDoc = { type: 'doc'; content?: unknown[] }
+
+export type PageWidth = 'text' | 'wide' | 'full'
+export type PageAlign = 'left' | 'center' | 'right'
+export type PageSpace = 'none' | 's' | 'm' | 'l' | 'xl'
+export type PageBackground = 'none' | 'soft' | 'accent' | 'dark'
+
+export interface PageBlockLayout {
+  width?: PageWidth
+  align?: PageAlign
+  space_top?: PageSpace
+  space_bottom?: PageSpace
+  background?: PageBackground
+}
+
+export type PageBlockKind =
+  | 'text'
+  | 'heading'
+  | 'markdown'
+  | 'image'
+  | 'gallery'
+  | 'video'
+  | 'media_text'
+  | 'columns'
+  | 'buttons'
+  | 'quote'
+  | 'code'
+  | 'separator'
+  | 'spacer'
+
+export interface PageBlock {
+  id: string
+  type: PageBlockKind
+  layout?: PageBlockLayout
+  doc?: RichDoc
+  text?: string
+  level?: number
+  md?: string
+  src?: string
+  alt?: string
+  caption?: string
+  link?: string
+  images?: { src: string; alt?: string }[]
+  columns?: { doc: RichDoc }[]
+  cols?: number
+  url?: string
+  side?: 'left' | 'right'
+  items?: { label: string; url: string; style?: 'primary' | 'ghost' }[]
+  cite?: string
+  code?: string
+  size?: 's' | 'm' | 'l' | 'xl'
+}
+
+export interface PageData {
+  title?: string
+  slug?: string
+  description?: string
+  image?: string
+  content?: PageBlock[]
 }

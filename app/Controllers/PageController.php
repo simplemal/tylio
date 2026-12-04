@@ -207,7 +207,9 @@ HTML;
         $q = $request->getQueryParams();
         $onlyId = isset($q['only']) && ctype_digit((string)$q['only']) ? (int)$q['only'] : null;
         $includeDisabled = ($q['include'] ?? '') === 'disabled';
-        $html = $this->renderer->renderPage($includeDisabled, $onlyId);
+        $html = ($q['view'] ?? '') === 'page' && $onlyId !== null
+            ? ($this->renderer->renderPagePreview($onlyId) ?? '')
+            : $this->renderer->renderPage($includeDisabled, $onlyId);
         $response->getBody()->write($html);
         return $response
             ->withHeader('Content-Type', 'text/html; charset=utf-8')
@@ -217,10 +219,13 @@ HTML;
 
     public function previewDraft(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
-        $draft = self::parseDraft((array)$request->getParsedBody());
+        $body = (array)$request->getParsedBody();
+        $draft = self::parseDraft($body);
         if ($draft === null) return $response->withStatus(422);
         $this->renderer->setDraftBlock($draft);
-        $html = $this->renderer->renderPage(false, $draft['id']);
+        $html = ($body['view'] ?? '') === 'page'
+            ? ($this->renderer->renderPagePreview($draft['id']) ?? '')
+            : $this->renderer->renderPage(false, $draft['id']);
         $response->getBody()->write($html);
         return $response
             ->withHeader('Content-Type', 'text/html; charset=utf-8')
@@ -293,7 +298,7 @@ HTML;
              . '<urlset xmlns="http://www.sitemaps.org/schemas/0.9">'
              . '<url><loc>' . htmlspecialchars($base . '/', ENT_XML1) . '</loc>'
              . '<changefreq>weekly</changefreq><priority>1.0</priority></url>';
-        foreach (array_keys(Renderer::projectPages($blocks)) as $slug) {
+        foreach (Renderer::linkedPageSlugs($blocks) as $slug) {
             $xml .= '<url><loc>' . htmlspecialchars($base . '/' . $slug, ENT_XML1) . '</loc>'
                   . '<changefreq>monthly</changefreq><priority>0.6</priority></url>';
         }

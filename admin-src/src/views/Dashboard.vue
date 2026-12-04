@@ -85,7 +85,7 @@ onMounted(async () => {
 
 async function refresh() {
   const [b, t] = await Promise.all([api.listBlocks(), api.types()])
-  blocks.value = b.blocks
+  blocks.value = b.blocks.filter((x) => x.type !== 'page')
   types.value = t.types
   syncBuckets()
 }
@@ -407,6 +407,7 @@ function blockSummary(b: Block): string {
     case 'divider':
     case 'footer':
     case 'group':
+    case 'page':
       // Groups don't carry their own summary text — they're pure
       // layout primitives. The card surfaces its children instead.
       return ty.description

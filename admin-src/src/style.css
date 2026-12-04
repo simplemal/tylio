@@ -644,3 +644,35 @@
     scroll-behavior: auto !important;
   }
 }
+
+@layer components {
+  .pe-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    background: rgb(var(--ink-800-rgb));
+    border: 1px solid rgb(var(--ink-700-rgb));
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .pe-seg__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: rgb(var(--ink-300-rgb));
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .pe-seg__btn:hover {
+    color: rgb(var(--ink-100-rgb));
+  }
+  .pe-seg__btn.is-active {
+    background: rgb(var(--ink-100-rgb));
+    color: rgb(var(--ink-900-rgb));
+    font-weight: 500;
+  }
+}

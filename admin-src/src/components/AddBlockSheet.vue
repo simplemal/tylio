@@ -14,7 +14,9 @@ useDialog({ isOpen, rootEl: dialogRoot, onClose: () => emit('close') })
 
 const groups = computed(() => {
   const filtered = props.types.filter((t) =>
-    !search.value
+    t.hidden
+      ? false
+      : !search.value
       ? true
       : (t.label + ' ' + t.description + ' ' + t.id)
           .toLowerCase()

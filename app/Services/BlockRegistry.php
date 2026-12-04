@@ -181,9 +181,7 @@ final class BlockRegistry
                             ['key' => 'app_store', 'label' => 'blocks.apps.fields.items.of.app_store.label', 'type' => 'url'],
                             ['key' => 'play_store', 'label' => 'blocks.apps.fields.items.of.play_store.label', 'type' => 'url'],
                             ['key' => 'tag', 'label' => 'blocks.apps.fields.items.of.tag.label', 'type' => 'text', 'placeholder' => 'blocks.apps.fields.items.of.tag.placeholder', 'help' => 'blocks.apps.fields.items.of.tag.help'],
-                            ['key' => 'page', 'label' => 'blocks.apps.fields.items.of.page.label', 'type' => 'toggle', 'default' => false, 'help' => 'blocks.apps.fields.items.of.page.help'],
-                            ['key' => 'slug', 'label' => 'blocks.apps.fields.items.of.slug.label', 'type' => 'text', 'placeholder' => 'blocks.apps.fields.items.of.slug.placeholder', 'help' => 'blocks.apps.fields.items.of.slug.help', 'show_when' => ['key' => 'page', 'equals' => true]],
-                            ['key' => 'page_body', 'label' => 'blocks.apps.fields.items.of.page_body.label', 'type' => 'markdown', 'help' => 'blocks.apps.fields.items.of.page_body.help', 'show_when' => ['key' => 'page', 'equals' => true]],
+                            ['key' => 'page_id', 'label' => 'blocks.apps.fields.items.of.page_id.label', 'type' => 'page', 'default' => 0, 'help' => 'blocks.apps.fields.items.of.page_id.help'],
                         ],
                     ],
                 ],
@@ -655,6 +653,23 @@ final class BlockRegistry
                 // its children. Stays an empty array so the registry/admin
                 // generic form is happy (it just shows no fields).
                 'fields' => [],
+            ],
+
+            'page' => [
+                'id' => 'page',
+                'label' => 'blocks.page.label',
+                'icon' => 'lucide:file-text',
+                'category' => 'blocks.categories.structure',
+                'description' => 'blocks.page.description',
+                'span' => 'full',
+                'hidden' => true,
+                'fields' => [
+                    ['key' => 'title', 'label' => 'blocks.page.fields.title.label', 'type' => 'text', 'default' => ''],
+                    ['key' => 'slug', 'label' => 'blocks.page.fields.slug.label', 'type' => 'text', 'default' => ''],
+                    ['key' => 'description', 'label' => 'blocks.page.fields.description.label', 'type' => 'textarea', 'default' => ''],
+                    ['key' => 'image', 'label' => 'blocks.page.fields.image.label', 'type' => 'image', 'default' => ''],
+                    ['key' => 'content', 'label' => 'blocks.page.fields.content.label', 'type' => 'page_content', 'default' => []],
+                ],
             ],
 
             'divider' => [

@@ -11,6 +11,8 @@ const Maintenance = () => import('./views/Maintenance.vue')
 const Media = () => import('./views/Media.vue')
 const Stats = () => import('./views/Stats.vue')
 const Submissions = () => import('./views/Submissions.vue')
+const Pages = () => import('./views/Pages.vue')
+const EditPage = () => import('./views/EditPage.vue')
 
 export const router = createRouter({
   history: createWebHistory('/admin/'),
@@ -39,6 +41,8 @@ export const router = createRouter({
       meta: { auth: true },
       props: true,
     },
+    { path: '/pages', name: 'pages', component: Pages, meta: { auth: true } },
+    { path: '/pages/:id', name: 'edit-page', component: EditPage, meta: { auth: true }, props: true },
     { path: '/theme', name: 'theme', component: Theme, meta: { auth: true } },
     { path: '/settings', name: 'settings', component: Settings, meta: { auth: true } },
     { path: '/maintenance', name: 'maintenance', component: Maintenance, meta: { auth: true } },

@@ -53,6 +53,7 @@ const ossHeaderLabel = computed<string>(() => {
 
 const nav = computed(() => [
   { to: '/', label: t('nav.dashboard'), icon: 'lucide:layout-grid' },
+  { to: '/pages', label: t('nav.pages'), icon: 'lucide:file-text' },
   { to: '/theme', label: t('nav.theme'), icon: 'lucide:palette' },
   { to: '/media', label: t('nav.media'), icon: 'lucide:image' },
   { to: '/settings', label: t('nav.settings'), icon: 'lucide:settings' },

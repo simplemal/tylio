@@ -16,6 +16,9 @@
     "check-i18n": "node scripts/check-i18n-syntax.mjs"
   },
   "dependencies": {
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "@tiptap/vue-3": "^3.35.1",
     "@vueuse/core": "^11.2.0",
     "iconify-icon": "^2.1.0",
     "pinia": "^2.2.6",

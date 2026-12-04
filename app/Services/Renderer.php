@@ -298,6 +298,7 @@ class Renderer
         $theme = $this->loadTheme();
         $settings = $this->loadSettings();
         $blocks = $this->applyDraftBlock($this->loadBlocks($includeDisabled || $onlyId !== null, $onlyId));
+        $this->indexPages($onlyId === null ? $blocks : $this->applyDraftBlock($this->loadBlocks()));
 
         // Lock in the locale for this render: site.locale wins; otherwise
         // fall back to the Accept-Language header sent by the visitor.
@@ -346,29 +347,77 @@ class Renderer
 
     public const PROJECT_RESERVED_SLUGS = ['admin', 'api', 'app', 'assets', 'data', 'favicons', 'go', 'install', 'login', 'logout', 'preview', 'privacy', 'public', 'signup', 'submit', 'terms', 'themes', 'track-click', 'uploads', 'vendor'];
 
-    public static function projectSlug(array $item): string
+    /** @var array<int,string> */
+    protected static array $pageSlugs = [];
+
+    public static function pageSlug(mixed $slug): string
     {
-        if (empty($item['page'])) return '';
-        $slug = trim((string)($item['slug'] ?? ''));
+        $slug = is_string($slug) ? trim($slug) : '';
         if (strlen($slug) > 60 || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) return '';
         return in_array($slug, self::PROJECT_RESERVED_SLUGS, true) ? '' : $slug;
     }
 
     /**
-     * @return array<string, array{item: array, block: array}>
+     * @return array{pages: array<int, array<string,mixed>>, linked: array<int, array<string,mixed>>}
      */
-    public static function projectPages(array $blocks): array
+    public static function pageMap(array $blocks): array
     {
-        $out = [];
+        $pages = [];
+        $seen = [];
+        foreach ($blocks as $block) {
+            if (!is_array($block) || ($block['type'] ?? '') !== 'page' || (isset($block['enabled']) && !$block['enabled'])) continue;
+            $slug = self::pageSlug($block['data']['slug'] ?? '');
+            if ($slug === '' || isset($seen[$slug])) continue;
+            $seen[$slug] = true;
+            $pages[(int)$block['id']] = $block;
+        }
+        $linked = [];
         foreach ($blocks as $block) {
             if (!is_array($block) || ($block['type'] ?? '') !== 'apps' || empty($block['enabled'])) continue;
             foreach ((array)($block['data']['items'] ?? []) as $item) {
-                if (!is_array($item)) continue;
-                $slug = self::projectSlug($item);
-                if ($slug !== '' && !isset($out[$slug])) $out[$slug] = ['item' => $item, 'block' => $block];
+                $id = is_array($item) ? (int)($item['page_id'] ?? 0) : 0;
+                if ($id > 0 && isset($pages[$id]) && !isset($linked[$id])) $linked[$id] = $item + ['__block' => $block];
             }
         }
+        return ['pages' => $pages, 'linked' => $linked];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function linkedPageSlugs(array $blocks): array
+    {
+        $map = self::pageMap($blocks);
+        $out = [];
+        foreach (array_keys($map['linked']) as $id) $out[] = (string)$map['pages'][$id]['data']['slug'];
         return $out;
+    }
+
+    public function indexPages(array $blocks): void
+    {
+        $map = self::pageMap($blocks);
+        static::$pageSlugs = [];
+        foreach ($map['pages'] as $id => $page) static::$pageSlugs[$id] = (string)$page['data']['slug'];
+    }
+
+    public static function projectSlug(array $item): string
+    {
+        return static::$pageSlugs[(int)($item['page_id'] ?? 0)] ?? '';
+    }
+
+    public function pageSlugFor(array $item): string
+    {
+        return self::projectSlug($item);
+    }
+
+    public function pageContent(mixed $content): string
+    {
+        return (new PageContent($this))->render($content);
+    }
+
+    public function richText(mixed $doc): string
+    {
+        return (new PageContent($this))->richText($doc);
     }
 
     public function renderProjectPage(string $slug): ?string
@@ -376,27 +425,49 @@ class Renderer
         return $this->renderProjectWith($slug, $this->loadTheme(), $this->loadSettings(), $this->loadBlocks(), $this->config->path('app/Templates/layout.php'), []);
     }
 
-    protected function renderProjectWith(string $slug, array $theme, array $settings, array $blocks, string $mosaicLayout, array $extraVars): ?string
+    public function renderPagePreview(int $id): ?string
     {
-        $found = self::projectPages($blocks)[$slug] ?? null;
-        if ($found === null) return null;
+        return $this->renderProjectWith('', $this->loadTheme(), $this->loadSettings(), $this->loadBlocks(true), $this->config->path('app/Templates/layout.php'), [], $id);
+    }
+
+    protected function renderProjectWith(string $slug, array $theme, array $settings, array $blocks, string $mosaicLayout, array $extraVars, ?int $id = null): ?string
+    {
+        $blocks = $this->applyDraftBlock($blocks);
+        $this->indexPages($blocks);
+        $map = self::pageMap($blocks);
+        $page = null;
+        if ($id !== null) {
+            foreach ($blocks as $b) {
+                if (($b['type'] ?? '') === 'page' && (int)$b['id'] === $id) { $page = $b; break; }
+            }
+        } else {
+            foreach ($map['pages'] as $p) {
+                if ((string)$p['data']['slug'] === $slug) { $page = $p; break; }
+            }
+        }
+        if ($page === null) return null;
         $this->applySiteLocale($settings, (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
-        $item = $found['item'];
-        $parent = $found['block'];
+        $pageId = (int)$page['id'];
+        $data = is_array($page['data'] ?? null) ? $page['data'] : [];
+        $project = $map['linked'][$pageId] ?? null;
+        $pageSlug = self::pageSlug($data['slug'] ?? '');
         $block = [
-            'id' => (int)($parent['id'] ?? 0),
-            'type' => 'project',
+            'id' => $pageId,
+            'type' => 'page',
             'enabled' => 1,
             'parent_id' => null,
-            'style' => ['span' => 'full', 'nav' => ''] + (is_array($parent['style'] ?? null) ? $parent['style'] : []),
-            'data' => $item + ['section_title' => (string)($parent['data']['title'] ?? '')],
+            'style' => ['span' => 'full', 'nav' => ''] + (is_array($page['style'] ?? null) ? $page['style'] : []) + (is_array($project['__block']['style'] ?? null) ? $project['__block']['style'] : []),
+            'data' => $data + ['__project' => $project],
         ];
-        $name = trim((string)($item['name'] ?? ''));
-        $description = trim((string)($item['tagline'] ?? '')) ?: trim((string)($item['description'] ?? ''));
-        $image = trim((string)($item['cover_image'] ?? '')) ?: trim((string)($item['icon_image'] ?? ''));
+        $image = trim((string)($data['image'] ?? ''));
+        if ($image === '') {
+            foreach (is_array($data['content'] ?? null) ? $data['content'] : [] as $c) {
+                if (is_array($c) && ($c['type'] ?? '') === 'image' && trim((string)($c['src'] ?? '')) !== '') { $image = trim((string)$c['src']); break; }
+            }
+        }
         $pageBlocks = [$block];
         foreach ($blocks as $b) {
-            if (is_array($b) && ($b['type'] ?? '') === 'footer' && !empty($b['enabled']) && empty($b['parent_id'])) $pageBlocks[] = $b;
+            if (($b['type'] ?? '') === 'footer' && !empty($b['enabled']) && empty($b['parent_id'])) $pageBlocks[] = $b;
         }
         return $this->renderLayout($this->skin($theme), $mosaicLayout, $extraVars + [
             'theme' => $theme,
@@ -404,7 +475,13 @@ class Renderer
             'blocks' => $pageBlocks,
             'units' => array_map(static fn(array $b): array => ['block' => $b, 'grid' => ''], $pageBlocks),
             'adminMaintenanceBanner' => false,
-            'page' => ['title' => $name, 'description' => $description, 'path' => '/' . $slug, 'image' => $image],
+            'page' => [
+                'title' => trim((string)($data['title'] ?? '')),
+                'description' => trim((string)($data['description'] ?? '')),
+                'path' => '/' . $pageSlug,
+                'image' => $image,
+                'noindex' => $project === null,
+            ],
         ]);
     }
 
@@ -662,6 +739,8 @@ class Renderer
         $type = $block['type'] ?? '';
         $data = $block['data'] ?? [];
         switch ($type) {
+            case 'page':
+                return false;
             case 'gallery':
                 foreach (($data['items'] ?? []) as $it) {
                     if (!empty($it['image'])) return true;

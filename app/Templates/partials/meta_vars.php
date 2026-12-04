@@ -32,6 +32,7 @@ if (isset($page) && is_array($page)) {
     $pagePath = '/' . ltrim((string)($page['path'] ?? ''), '/');
     $pageDescription = trim((string)($page['description'] ?? ''));
     if ($pageDescription !== '') $siteDescription = $pageDescription;
+    if (!empty($page['noindex'])) $indexable = false;
     $pageImage = trim((string)($page['image'] ?? ''));
     if ($pageImage !== '') {
         $ogImage = $pageImage;

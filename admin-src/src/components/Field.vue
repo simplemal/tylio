@@ -6,6 +6,8 @@ import type { FieldDef } from '../types'
 import MediaPicker from './MediaPicker.vue'
 import AvatarPicker from './AvatarPicker.vue'
 import IconPicker from './IconPicker.vue'
+import { usePages } from '../composables/usePages'
+import type { PageData } from '../types'
 
 const { t } = useI18n()
 const iconPickerOpen = ref(false)
@@ -70,6 +72,20 @@ const selectValue = computed({
     return typeof props.def.default === 'string' ? props.def.default : ''
   },
   set: (v: string) => {
+    value.value = v
+  },
+})
+const { pages: allPages, loaded: pagesLoaded, load: loadPages } = usePages()
+if (props.def.type === 'page' && !pagesLoaded.value) void loadPages()
+const pageOptions = computed(() =>
+  allPages.value.map((p) => {
+    const d = p.data as PageData
+    return { id: p.id, label: `${d.title || '—'} (/${d.slug || '—'})` }
+  }),
+)
+const pageValue = computed({
+  get: () => Number(value.value ?? 0) || 0,
+  set: (v: number) => {
     value.value = v
   },
 })
@@ -378,6 +394,11 @@ function siblingValues(key: string): string[] {
       </button>
       <IconPicker v-model:open="iconPickerOpen" v-model="stringValue" />
     </div>
+
+    <select v-else-if="def.type === 'page'" v-model.number="pageValue">
+      <option :value="0">{{ t('field.pageNone') }}</option>
+      <option v-for="p in pageOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
+    </select>
 
     <!-- IMAGE -->
     <MediaPicker v-else-if="def.type === 'image'" v-model="stringValue" />
