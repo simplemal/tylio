@@ -6,6 +6,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.9.1 — 2026-12-04
+
+### Fixed
+
+- Dopo un aggiornamento l'admin mostrava ancora la versione precedente (es. senza la voce "Pagine") fino a un ricaricamento forzato: la pagina dell'admin ora è servita con `Cache-Control: no-store`, come già nella piattaforma.
+
+### Changed
+
+- Nella tessera App / Progetti ogni progetto si apre e si chiude con la freccia accanto al nome, come i profili Social e le competenze.
+
+### Files
+
+- `tylio/app/Controllers/PageController.php`, `tylio/app/Services/BlockRegistry.php`
+
+
 ## v0.9.0 — 2026-12-04
 
 ### Added — sezione Pagine con editor a blocchi
