@@ -300,6 +300,8 @@ final class BlockRegistry
                         ],
                     ],
                     ['key' => 'items', 'label' => 'blocks.skills.fields.items.label', 'type' => 'repeat', 'default' => [],
+                        'collapsible' => true,
+                        'collapsible_label_field' => 'name',
                         'of' => [
                             ['key' => 'name', 'label' => 'blocks.skills.fields.items.of.name.label', 'type' => 'text', 'placeholder' => 'blocks.skills.fields.items.of.name.placeholder'],
                             ['key' => 'brand', 'label' => 'blocks.skills.fields.items.of.brand.label', 'type' => 'text', 'placeholder' => 'blocks.skills.fields.items.of.brand.placeholder', 'help' => 'blocks.skills.fields.items.of.brand.help', 'autocomplete_from' => 'siblings'],
