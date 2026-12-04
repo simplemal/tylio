@@ -23,3 +23,19 @@ if ($ogImageAbs !== '' && !preg_match('#^https?://#i', $ogImageAbs)) {
 $indexable = $renderer->settingsValue($settings, 'seo.robots_index', true);
 $twitterHandle = trim((string)$renderer->settingsValue($settings, 'seo.twitter_handle', ''));
 if ($twitterHandle && $twitterHandle[0] !== '@') $twitterHandle = '@' . ltrim($twitterHandle, '@');
+
+$pageTitle = '';
+$ogImageSized = true;
+$pagePath = '/';
+if (isset($page) && is_array($page)) {
+    $pageTitle = trim((string)($page['title'] ?? ''));
+    $pagePath = '/' . ltrim((string)($page['path'] ?? ''), '/');
+    $pageDescription = trim((string)($page['description'] ?? ''));
+    if ($pageDescription !== '') $siteDescription = $pageDescription;
+    $pageImage = trim((string)($page['image'] ?? ''));
+    if ($pageImage !== '') {
+        $ogImage = $pageImage;
+        $ogImageSized = false;
+        $ogImageAbs = preg_match('#^https?://#i', $pageImage) ? $pageImage : $canonical . '/' . ltrim($pageImage, '/');
+    }
+}

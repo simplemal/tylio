@@ -153,4 +153,8 @@ return static function (App $app): void {
         $g->post('/2fa/disable', [TwoFactorController::class, 'disable']);
         $g->post('/2fa/backup/regenerate', [TwoFactorController::class, 'regenerateBackup']);
     })->add(CsrfMiddleware::class)->add(AuthMiddleware::class);
+
+    // Project detail pages (/{slug}) — registered last: FastRoute needs
+    // every static GET route to be defined before this catch-all pattern.
+    $app->get('/{slug:[a-z0-9]+(?:-[a-z0-9]+)*}', [PageController::class, 'project']);
 };

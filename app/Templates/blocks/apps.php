@@ -24,7 +24,8 @@ $cols = $data['columns'] ?? '2';
       // Validated as a CSS color (hex/rgb). null when unparseable →
       // prevents CSS injection.
       $accent = $renderer->cssColor((string)($app['accent'] ?? ''));
-      $appUrl = $renderer->safeUrl((string)($app['url'] ?? ''), '');
+      $pageSlug = \Tylio\Services\Renderer::projectSlug($app);
+      $appUrl = $pageSlug !== '' ? '/' . $pageSlug : $renderer->safeUrl((string)($app['url'] ?? ''), '');
       $hasUrl = $appUrl !== '';
       // Tag: a single-string text field, but we support multiple
       // comma-separated tags so the user can type "web, open source,
@@ -46,7 +47,7 @@ $cols = $data['columns'] ?? '2';
       $appStoreUrl = $renderer->safeUrl((string)($app['app_store'] ?? ''), '');
       $playStoreUrl = $renderer->safeUrl((string)($app['play_store'] ?? ''), '');
   ?>
-    <?= $hasUrl ? '<a' : '<div' ?> class="m-app"<?= $accentStyle ?><?= $hasUrl ? ' href="' . $renderer->escape($appUrl) . '" target="_blank" rel="noopener"' : '' ?>>
+    <?= $hasUrl ? '<a' : '<div' ?> class="m-app"<?= $accentStyle ?><?= $hasUrl ? ' href="' . $renderer->escape($appUrl) . '"' . ($pageSlug === '' ? ' target="_blank" rel="noopener"' : '') : '' ?>>
       <?php if (!empty($app['cover_image'])): ?>
         <img class="m-app__cover" src="<?= $renderer->escape($app['cover_image']) ?>" alt="" aria-hidden="true" loading="lazy">
       <?php endif; ?>
@@ -72,22 +73,7 @@ $cols = $data['columns'] ?? '2';
         <?php if (!empty($app['description'])): ?>
           <p class="m-app__desc"><?= $renderer->escape($app['description']) ?></p>
         <?php endif; ?>
-        <?php if ($appStoreUrl !== '' || $playStoreUrl !== ''): ?>
-          <div class="m-app__stores">
-            <?php if ($appStoreUrl !== ''): ?>
-              <a class="m-store" href="<?= $renderer->escape($appStoreUrl) ?>" target="_blank" rel="noopener" onclick="event.stopPropagation()">
-                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.4-1.1-1.6-2.7-1.8-3.3-1.9-1.4-.1-2.7.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.7-.4 6.7 1.1 8.9.8 1.1 1.6 2.3 2.8 2.2 1.1 0 1.6-.7 3-.7 1.4 0 1.8.7 3 .7 1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.5 1.3-2.6-.1 0-2.5-1-2.5-3.3M14 5.4c.6-.7 1-1.7.9-2.7-.9.1-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.5-1.2"/></svg>
-                <span>App Store</span>
-              </a>
-            <?php endif; ?>
-            <?php if ($playStoreUrl !== ''): ?>
-              <a class="m-store" href="<?= $renderer->escape($playStoreUrl) ?>" target="_blank" rel="noopener" onclick="event.stopPropagation()">
-                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.6 2.3C3.2 2.6 3 3.1 3 3.7v16.6c0 .6.2 1.1.6 1.4l9-9-9-9.4M14.3 13l2.5 2.5L5 21.7l9.3-8.7M14.3 11L5 2.3l11.8 6.2L14.3 11M21 12c0 .8-.4 1.5-1.1 1.9l-2.4 1.4-2.7-2.7L17.5 10l2.4 1.4c.7.4 1.1 1.1 1.1 1.6"/></svg>
-                <span>Google Play</span>
-              </a>
-            <?php endif; ?>
-          </div>
-        <?php endif; ?>
+        <?php require dirname(__DIR__) . '/partials/app_stores.php'; ?>
       </div>
     <?= $hasUrl ? '</a>' : '</div>' ?>
   <?php endforeach; ?>

@@ -344,6 +344,70 @@ class Renderer
         ]);
     }
 
+    public const PROJECT_RESERVED_SLUGS = ['admin', 'api', 'app', 'assets', 'data', 'favicons', 'go', 'install', 'login', 'logout', 'preview', 'privacy', 'public', 'signup', 'submit', 'terms', 'themes', 'track-click', 'uploads', 'vendor'];
+
+    public static function projectSlug(array $item): string
+    {
+        if (empty($item['page'])) return '';
+        $slug = trim((string)($item['slug'] ?? ''));
+        if (strlen($slug) > 60 || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) return '';
+        return in_array($slug, self::PROJECT_RESERVED_SLUGS, true) ? '' : $slug;
+    }
+
+    /**
+     * @return array<string, array{item: array, block: array}>
+     */
+    public static function projectPages(array $blocks): array
+    {
+        $out = [];
+        foreach ($blocks as $block) {
+            if (!is_array($block) || ($block['type'] ?? '') !== 'apps' || empty($block['enabled'])) continue;
+            foreach ((array)($block['data']['items'] ?? []) as $item) {
+                if (!is_array($item)) continue;
+                $slug = self::projectSlug($item);
+                if ($slug !== '' && !isset($out[$slug])) $out[$slug] = ['item' => $item, 'block' => $block];
+            }
+        }
+        return $out;
+    }
+
+    public function renderProjectPage(string $slug): ?string
+    {
+        return $this->renderProjectWith($slug, $this->loadTheme(), $this->loadSettings(), $this->loadBlocks(), $this->config->path('app/Templates/layout.php'), []);
+    }
+
+    protected function renderProjectWith(string $slug, array $theme, array $settings, array $blocks, string $mosaicLayout, array $extraVars): ?string
+    {
+        $found = self::projectPages($blocks)[$slug] ?? null;
+        if ($found === null) return null;
+        $this->applySiteLocale($settings, (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
+        $item = $found['item'];
+        $parent = $found['block'];
+        $block = [
+            'id' => (int)($parent['id'] ?? 0),
+            'type' => 'project',
+            'enabled' => 1,
+            'parent_id' => null,
+            'style' => ['span' => 'full', 'nav' => ''] + (is_array($parent['style'] ?? null) ? $parent['style'] : []),
+            'data' => $item + ['section_title' => (string)($parent['data']['title'] ?? '')],
+        ];
+        $name = trim((string)($item['name'] ?? ''));
+        $description = trim((string)($item['tagline'] ?? '')) ?: trim((string)($item['description'] ?? ''));
+        $image = trim((string)($item['cover_image'] ?? '')) ?: trim((string)($item['icon_image'] ?? ''));
+        $pageBlocks = [$block];
+        foreach ($blocks as $b) {
+            if (is_array($b) && ($b['type'] ?? '') === 'footer' && !empty($b['enabled']) && empty($b['parent_id'])) $pageBlocks[] = $b;
+        }
+        return $this->renderLayout($this->skin($theme), $mosaicLayout, $extraVars + [
+            'theme' => $theme,
+            'settings' => $settings,
+            'blocks' => $pageBlocks,
+            'units' => array_map(static fn(array $b): array => ['block' => $b, 'grid' => ''], $pageBlocks),
+            'adminMaintenanceBanner' => false,
+            'page' => ['title' => $name, 'description' => $description, 'path' => '/' . $slug, 'image' => $image],
+        ]);
+    }
+
     protected function renderLayout(string $skin, string $mosaicLayout, array $vars): string
     {
         $layout = $skin === 'mosaic' ? $mosaicLayout : ($this->templatePath('layout.php', $skin) ?? $mosaicLayout);

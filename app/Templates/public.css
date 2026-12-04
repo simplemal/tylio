@@ -644,6 +644,17 @@ a{color:inherit;text-decoration:none}
 .m-md h1,.m-md h2,.m-md h3,.m-md h4,.m-md h5,.m-md h6{font-family:var(--font-heading);color:var(--text);margin:1.5em 0 .5em;letter-spacing:-.01em}
 .m-md hr{border:0;border-top:1px solid var(--border);margin:1.5em 0}
 
+/* Project detail page (/{slug}): one full-width tile rendered by Renderer::renderProjectPage. */
+.m-project{display:flex;flex-direction:column;gap:18px;max-width:760px}
+.m-project__back{font-size:14px;color:var(--text-muted);text-decoration:none;width:fit-content}
+.m-project__back:hover{color:var(--text)}
+.m-project__head{margin:0}
+.m-project__name{font-family:var(--font-heading);font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0}
+.m-project__cover{width:100%;border-radius:calc(var(--tile-radius) - 6px);display:block}
+.m-project__body{font-size:16px;line-height:1.65;margin:0}
+.m-project__links{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.m-project__links .m-app__stores{margin:0}
+
 /* Bio tile: same markdown but larger font for long-form text. */
 .m-tile--bio .m-md{font-size:16px;line-height:1.7}
 

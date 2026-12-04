@@ -265,15 +265,45 @@ HTML;
         return $response->withHeader('Content-Type', 'text/html; charset=utf-8');
     }
 
+    public function project(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
+    {
+        if ($this->installPending()) throw new \Slim\Exception\HttpNotFoundException($request);
+        $maintenanceOn = $this->isMaintenanceOn();
+        if ($maintenanceOn && !$this->isAdminLogged($request)) {
+            $response->getBody()->write($this->renderer->renderMaintenance((string)$request->getHeaderLine('Accept-Language')));
+            return $response
+                ->withStatus(503)
+                ->withHeader('Content-Type', 'text/html; charset=utf-8')
+                ->withHeader('Cache-Control', 'no-store')
+                ->withHeader('Retry-After', '600');
+        }
+        $html = $this->renderer->renderProjectPage((string)($args['slug'] ?? ''));
+        if ($html === null) throw new \Slim\Exception\HttpNotFoundException($request);
+        if (!$maintenanceOn) $this->trackVisit($request, null);
+        $response->getBody()->write($html);
+        return $response
+            ->withHeader('Content-Type', 'text/html; charset=utf-8')
+            ->withHeader('Cache-Control', $maintenanceOn ? 'no-store' : 'public, max-age=60');
+    }
+
+    public static function sitemapXml(string $baseUrl, array $blocks): string
+    {
+        $base = rtrim($baseUrl, '/');
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'
+             . '<urlset xmlns="http://www.sitemaps.org/schemas/0.9">'
+             . '<url><loc>' . htmlspecialchars($base . '/', ENT_XML1) . '</loc>'
+             . '<changefreq>weekly</changefreq><priority>1.0</priority></url>';
+        foreach (array_keys(Renderer::projectPages($blocks)) as $slug) {
+            $xml .= '<url><loc>' . htmlspecialchars($base . '/' . $slug, ENT_XML1) . '</loc>'
+                  . '<changefreq>monthly</changefreq><priority>0.6</priority></url>';
+        }
+        return $xml . '</urlset>';
+    }
+
     public function sitemap(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $url = $this->config->appUrl() ?: ('https://' . $request->getUri()->getHost());
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>'
-             . '<urlset xmlns="http://www.sitemaps.org/schemas/0.9">'
-             . '<url><loc>' . htmlspecialchars($url . '/', ENT_XML1) . '</loc>'
-             . '<changefreq>weekly</changefreq><priority>1.0</priority></url>'
-             . '</urlset>';
-        $response->getBody()->write($xml);
+        $response->getBody()->write(self::sitemapXml($url, $this->renderer->loadBlocks()));
         return $response->withHeader('Content-Type', 'application/xml; charset=utf-8');
     }
 
