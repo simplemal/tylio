@@ -77,8 +77,10 @@ export interface FieldDef {
    * cui valore va mostrato nell'header quando l'item è chiuso
    * (es. 'label' per i link → "YouTube" invece di "Link #1"). Se la
    * chiave è vuota / non esiste, fallback a `${label} #${N}`.
+   * Con una lista si usa la prima chiave non vuota; per i select si
+   * mostra l'etichetta dell'opzione.
    */
-  collapsible_label_field?: string
+  collapsible_label_field?: string | string[]
 }
 
 export interface BlockType {

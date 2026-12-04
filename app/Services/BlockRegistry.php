@@ -396,6 +396,8 @@ final class BlockRegistry
                         ],
                     ],
                     ['key' => 'items', 'label' => 'blocks.social.fields.items.label', 'type' => 'repeat', 'default' => [],
+                        'collapsible' => true,
+                        'collapsible_label_field' => ['label', 'platform'],
                         'of' => [
                             ['key' => 'platform', 'label' => 'blocks.social.fields.items.of.platform.label', 'type' => 'select', 'options' => [
                                 // === Main social networks ===
@@ -460,6 +462,7 @@ final class BlockRegistry
                             ]],
                             ['key' => 'url', 'label' => 'blocks.social.fields.items.of.url.label', 'type' => 'url'],
                             ['key' => 'label', 'label' => 'blocks.social.fields.items.of.label.label', 'type' => 'text', 'help' => 'blocks.social.fields.items.of.label.help'],
+                            ['key' => 'icon_image', 'label' => 'blocks.social.fields.items.of.icon_image.label', 'type' => 'image', 'help' => 'blocks.social.fields.items.of.icon_image.help'],
                         ],
                     ],
                 ],

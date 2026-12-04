@@ -27,6 +27,7 @@ $onlyIcons = ($display === 'icon_only');
     $platform = (string)($it['platform'] ?? 'other');
     [$iconName, $platformName] = $map[$platform] ?? $map['other'];
     $accountLabel = trim((string)($it['label'] ?? ''));
+    $iconImage = strtr($renderer->safeUrl(trim((string)($it['icon_image'] ?? '')), ''), ['"' => '%22', '\\' => '%5C']);
 
     $showPlatform = in_array($display, ['icon_platform', 'icon_full'], true);
     $showAccount  = in_array($display, ['icon_account', 'icon_full'], true) && $accountLabel !== '';
@@ -75,7 +76,11 @@ $onlyIcons = ($display === 'icon_only');
      target="_blank" rel="noopener"
      aria-label="<?= $renderer->escape($accessibleLabel) ?>"
      title="<?= $renderer->escape($accessibleLabel) ?>">
+    <?php if ($iconImage !== ''): ?>
+    <span class="m-social__img" style="--icon:url(&quot;<?= $renderer->escape($iconImage) ?>&quot;)" aria-hidden="true"></span>
+    <?php else: ?>
     <iconify-icon icon="<?= $renderer->escape($iconName) ?>" width="<?= $onlyIcons ? '20' : '18' ?>"></iconify-icon>
+    <?php endif; ?>
     <?php if (!empty($textPieces)): ?>
       <span class="m-social__text"><?= $renderer->escape(implode(' · ', $textPieces)) ?></span>
     <?php endif; ?>

@@ -169,6 +169,19 @@ final class RendererSkinTest extends TestCase
         $this->assertArrayNotHasKey('skin', $sanitize->invoke($controller, ['skin' => ['demo']]));
     }
 
+    public function test_mosaic_social_uses_custom_icon_image(): void
+    {
+        $html = $this->renderer->renderBaseBlock(['id' => 1, 'type' => 'social', 'data' => ['display' => 'icon_only', 'items' => [
+            ['platform' => 'website', 'url' => 'https://example.com', 'icon_image' => '/uploads/m"a.png'],
+            ['platform' => 'twitter', 'url' => 'https://x.com/a'],
+            ['platform' => 'website', 'url' => 'https://e.com', 'icon_image' => 'javascript:alert(1)'],
+        ]], 'style' => []], []);
+        $this->assertSame(1, substr_count($html, 'class="m-social__img"'));
+        $this->assertStringContainsString('--icon:url(&quot;/uploads/m%22a.png&quot;)', $html);
+        $this->assertStringNotContainsString('javascript:', $html);
+        $this->assertSame(2, substr_count($html, '<iconify-icon'));
+    }
+
     public function test_draft_block_overrides_saved_data_for_preview(): void
     {
         $this->assertNull(PageController::parseDraft(['only' => 'x', 'draft' => '{"data":{}}']));

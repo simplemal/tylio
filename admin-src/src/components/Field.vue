@@ -140,10 +140,12 @@ function toggleItem(idx: number): void {
   openIndices.value = s
 }
 function collapsibleHeaderLabel(def: FieldDef, item: RepeatItem, idx: number): string {
-  const field = def.collapsible_label_field
-  if (field) {
+  const fields = def.collapsible_label_field
+  for (const field of Array.isArray(fields) ? fields : fields ? [fields] : []) {
     const raw = item[field]
-    if (typeof raw === 'string' && raw.trim() !== '') return raw
+    if (typeof raw !== 'string' || raw.trim() === '') continue
+    const option = def.of?.find((sub) => sub.key === field)?.options?.find((o) => o.value === raw)
+    return option ? option.label : raw
   }
   return `${def.label} #${idx + 1}`
 }

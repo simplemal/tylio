@@ -756,6 +756,8 @@ return [
     'blocks.social.fields.items.of.url.label' => 'URL',
     'blocks.social.fields.items.of.label.label' => 'Account name / handle',
     'blocks.social.fields.items.of.label.help' => 'E.g. @maurizio or "my channel". Shown according to the display mode chosen above.',
+    'blocks.social.fields.items.of.icon_image.label' => 'Custom icon (optional)',
+    'blocks.social.fields.items.of.icon_image.help' => 'PNG with a transparent background: replaces the platform icon and is tinted like the others.',
 
     // ---------- gallery ----------
     'blocks.gallery.label' => 'Gallery',

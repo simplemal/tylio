@@ -755,6 +755,8 @@ return [
     'blocks.social.fields.items.of.url.label' => 'URL',
     'blocks.social.fields.items.of.label.label' => 'Nome account / handle',
     'blocks.social.fields.items.of.label.help' => 'Es. @maurizio o "il mio canale". Mostrato in base alla modalità di visualizzazione scelta sopra.',
+    'blocks.social.fields.items.of.icon_image.label' => 'Icona personalizzata (opzionale)',
+    'blocks.social.fields.items.of.icon_image.help' => "PNG con sfondo trasparente: sostituisce l'icona della piattaforma ed è colorata come le altre.",
 
     // ---------- gallery ----------
     'blocks.gallery.label' => 'Galleria',
