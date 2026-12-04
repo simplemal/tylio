@@ -6,6 +6,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.7.1 — 2026-12-04
+
+### Added — icona personalizzata nei profili Social
+
+Ogni profilo della tessera Social ha il campo "Icona personalizzata (opzionale)": un'immagine PNG con sfondo trasparente che sostituisce l'icona della piattaforma ed è colorata come le altre. Utile per siti propri o servizi senza icona dedicata.
+
+### Changed — profili Social richiudibili
+
+Nell'editor della tessera Social ogni profilo è un riquadro richiudibile. L'intestazione mostra il nome account o, se vuoto, il nome della piattaforma. `collapsible_label_field` accetta ora anche una lista di chiavi e, per i select, mostra l'etichetta dell'opzione.
+
+### Files
+
+- `tylio/app/Services/BlockRegistry.php`, `tylio/app/Templates/blocks/social.php`, `tylio/app/Templates/public.css`, `tylio/app/Locales/{it,en}.php`
+- `tylio/admin-src/src/components/Field.vue`, `tylio/admin-src/src/types.ts`
+- `tylio/tests/Unit/RendererSkinTest.php`
+
+
 ## v0.7.0 — 2026-12-04
 
 ### Added — aggiornamento dei temi dall'admin
