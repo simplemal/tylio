@@ -6,6 +6,30 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.9.0 — 2026-12-04
+
+### Added — sezione Pagine con editor a blocchi
+
+Nuova voce "Pagine" nel menu dell'admin: si crea una pagina, si sceglie l'indirizzo (`/slug`) e la si compone con un editor a blocchi con anteprima live (desktop e mobile) accanto. Blocchi disponibili: Testo (con grassetto, corsivo, link, titoli, elenchi, citazioni), Titolo, Immagine, Galleria, Video (YouTube/Vimeo), Immagine e testo, Colonne (2–3), Pulsanti, Citazione, Codice, Markdown, Separatore, Spaziatore. Ogni blocco si trascina, duplica e sposta, e ha un pannello Layout con larghezza (testo, larga, piena), allineamento, spazio sopra/sotto e sfondo (nessuno, tenue, accento, scuro). La pagina ha anche descrizione e immagine per motori di ricerca e condivisioni.
+
+Una pagina resta nascosta finché non la si collega: si apre al suo indirizzo ma è `noindex`, non è in sitemap e non è linkata dalla home. Si pubblica scegliendola in App / Progetti → "Pagina collegata": da quel momento la card porta alla pagina, che diventa indicizzabile ed entra nella sitemap.
+
+### Changed
+
+- Le pagine di dettaglio della v0.8.0 (Markdown dentro la card) sono convertite automaticamente in pagine a blocchi e collegate alla stessa card (migrazione `0013_pages`); i campi "Pagina di dettaglio", "Indirizzo" e "Contenuto della pagina" della card sono sostituiti da "Pagina collegata".
+- La pagina pubblica non è più racchiusa in una tessera: i blocchi gestiscono larghezze e sfondi.
+- I temi possono fornire `blocks/page.php`; il contenuto si ottiene con `$renderer->pageContent($data['content'])`.
+
+### Files
+
+- `tylio/app/Services/{PageContent,Renderer,BlockRegistry}.php`, `tylio/app/Controllers/PageController.php`, `tylio/app/Locales/{it,en}.php`, `tylio/app/Database/migrations/0013_pages.php`
+- `tylio/app/Templates/blocks/page.php` (sostituisce `project.php`), `tylio/app/Templates/partials/meta_vars.php`, `tylio/app/Templates/public.css`
+- `tylio/admin-src/src/views/{Pages,EditPage}.vue`, `tylio/admin-src/src/components/page/{RichText,PageBlockEditor}.vue`, `tylio/admin-src/src/composables/usePages.ts`, più router, menu, campi e traduzioni
+- `tylio/tests/Unit/PageTest.php` (sostituisce `ProjectPageTest.php`)
+- `tylio-platform/src/Services/TenantRenderer.php`, `tylio-platform/src/Controllers/TenantPageController.php`, `tylio-platform/src/Templates/{site_layout.php,public.css,blocks/apps.php}`
+- `tylio-theme-sections/blocks/page.php`, `tylio-theme-sections/skin.css`
+
+
 ## v0.8.0 — 2026-12-04
 
 ### Added — pagine di dettaglio dei progetti
