@@ -6,6 +6,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.7.0 — 2026-12-04
+
+### Added — aggiornamento dei temi dall'admin
+
+Un tema che dichiara `"update_repo": "owner/repo"` nel suo `theme.json` si aggiorna da Admin → Tema: tylio confronta la versione installata con l'ultima release GitHub del repository e, se è più recente, mostra il pulsante "Aggiorna tema". L'aggiornamento scarica il primo asset `.tar.gz` della release, verifica che contenga `theme.json`, `layout.php` e lo stesso `update_repo`, poi sostituisce la cartella del tema; se qualcosa va storto la versione precedente resta al suo posto. Per i repository privati serve `THEMES_GITHUB_TOKEN` nel `.env` (token fine-grained con permesso di sola lettura su *Contents*). Solo nel core, non sulla piattaforma.
+
+### Files
+
+- `tylio/app/Services/ThemeUpdater.php`, `tylio/app/Controllers/ThemeUpdateController.php`, `tylio/app/Services/Renderer.php`, `tylio/app/routes.php`, `tylio/.env.example`, `tylio/themes/README.md`
+- `tylio/admin-src/src/views/Theme.vue`, `tylio/admin-src/src/api.ts`, `tylio/admin-src/src/types.ts`, `tylio/admin-src/src/locales/{it,en}.json`
+- `tylio/tests/Unit/ThemeUpdaterTest.php`
+
+
 ## v0.6.2 — 2026-12-04
 
 ### Added — anteprima del blocco con le modifiche non salvate
