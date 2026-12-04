@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api'
-import type { Theme, ThemeSkin } from '../types'
+import { ApiError, type Theme, type ThemeSkin, type ThemeUpdateInfo } from '../types'
 import { applyPalette } from '../theme'
 import OgImageUploader from '../components/OgImageUploader.vue'
 import InfoTip from '../components/InfoTip.vue'
@@ -102,6 +102,37 @@ function patternPreviewStyle(id: string): Record<string, string> {
 
 const theme = ref<Theme | null>(null)
 const installedSkins = ref<ThemeSkin[]>([])
+const themeUpdates = ref<Record<string, ThemeUpdateInfo>>({})
+const updatingTheme = ref<string | null>(null)
+const themeUpdateResult = ref<{ id: string; ok: boolean; text: string } | null>(null)
+
+async function loadThemeUpdates() {
+  if (!installedSkins.value.some((s) => s.update_repo)) return
+  try {
+    themeUpdates.value = (await api.getThemeUpdates()).themes
+  } catch {
+    themeUpdates.value = {}
+  }
+}
+
+async function runThemeUpdate(id: string) {
+  updatingTheme.value = id
+  themeUpdateResult.value = null
+  try {
+    const r = await api.installThemeUpdate(id)
+    themeUpdateResult.value = { id, ok: true, text: t('theme.skin.update.done', { version: r.version ?? '' }) }
+    installedSkins.value = (await api.getTheme()).skins ?? []
+    await loadThemeUpdates()
+    cacheBust.value = Date.now()
+  } catch (e) {
+    const code = e instanceof ApiError ? e.message : 'unknown'
+    const key = `theme.skin.update.errors.${code}`
+    const msg = t(key)
+    themeUpdateResult.value = { id, ok: false, text: msg === key ? t('theme.skin.update.errors.unknown') : msg }
+  } finally {
+    updatingTheme.value = null
+  }
+}
 function localized(map: Record<string, string>): string {
   return map[locale.value] ?? map.en ?? Object.values(map)[0] ?? ''
 }
@@ -276,6 +307,7 @@ function colorHelp(key: string): string {
 onMounted(async () => {
   const loaded = await api.getTheme()
   installedSkins.value = loaded.skins ?? []
+  void loadThemeUpdates()
   theme.value = loaded.theme
   // Auto-activate the matching preset on load: if the saved palette
   // doesn't already carry a known preset name (e.g. install seeded as
@@ -596,6 +628,28 @@ watch(
             </span>
             <span class="block text-xs text-ink-300 mt-1">{{ s.description }}</span>
           </button>
+        </div>
+        <div v-for="(u, id) in themeUpdates" :key="id" class="mt-3 text-xs flex items-center gap-3 flex-wrap">
+          <span class="text-ink-300">
+            {{ skins.find((s) => s.id === id)?.label ?? id }} v{{ u.current }}
+            <template v-if="u.outdated"> → v{{ u.latest }}</template>
+            <template v-else-if="u.error"> · {{ t('theme.skin.update.unavailable') }}</template>
+            <template v-else> · {{ t('theme.skin.update.upToDate') }}</template>
+          </span>
+          <button
+            v-if="u.outdated"
+            type="button"
+            class="btn btn-primary text-xs px-3 py-1.5"
+            :disabled="updatingTheme !== null"
+            @click="runThemeUpdate(String(id))"
+          >
+            {{ updatingTheme === id ? t('theme.skin.update.running') : t('theme.skin.update.action') }}
+          </button>
+          <span
+            v-if="themeUpdateResult && themeUpdateResult.id === id"
+            :class="themeUpdateResult.ok ? 'text-emerald-300' : 'text-rose-300'"
+            >{{ themeUpdateResult.text }}</span
+          >
         </div>
         <p class="text-xs text-ink-300 mt-3">{{ t('theme.skin.install') }}</p>
       </section>

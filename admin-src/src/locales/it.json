@@ -329,7 +329,26 @@
         "label": "Mosaico",
         "description": "Tessere affiancate su due colonne, il layout classico di tylio."
       },
-      "install": "Altri temi: copia la cartella del tema in themes/ sul server e ricarica questa pagina."
+      "install": "Altri temi: copia la cartella del tema in themes/ sul server e ricarica questa pagina. I temi con \"update_repo\" nel theme.json si aggiornano da qui.",
+      "update": {
+        "action": "Aggiorna tema",
+        "running": "Aggiornamento…",
+        "upToDate": "aggiornato",
+        "unavailable": "aggiornamenti non verificabili",
+        "done": "Tema aggiornato alla v{version}.",
+        "errors": {
+          "not_writable": "Il server non può scrivere nella cartella del tema: assegna themes/ all'utente del server web.",
+          "unreachable": "GitHub non raggiungibile o repository privato senza THEMES_GITHUB_TOKEN.",
+          "no_asset": "La release non contiene il pacchetto del tema (.tar.gz).",
+          "download_failed": "Download del pacchetto non riuscito.",
+          "extract_failed": "Pacchetto non leggibile.",
+          "invalid_package": "Il pacchetto non è un tema valido per questo repository.",
+          "install_failed": "Installazione non riuscita: il tema precedente è stato ripristinato.",
+          "temp_dir": "Impossibile creare la cartella temporanea in data/.",
+          "not_updatable": "Questo tema non dichiara un repository di aggiornamento.",
+          "unknown": "Aggiornamento non riuscito."
+        }
+      }
     },
     "background": {
       "title": "Sfondo",

@@ -14,6 +14,7 @@ use Tylio\Controllers\PageController;
 use Tylio\Controllers\SettingsController;
 use Tylio\Controllers\SubmissionsController;
 use Tylio\Controllers\ThemeController;
+use Tylio\Controllers\ThemeUpdateController;
 use Tylio\Controllers\TwoFactorController;
 use Tylio\Controllers\TypesController;
 use Tylio\Controllers\UpdateController;
@@ -91,6 +92,8 @@ return static function (App $app): void {
 
         $g->get('/theme', [ThemeController::class, 'show']);
         $g->put('/theme', [ThemeController::class, 'update']);
+        $g->get('/themes/updates', [ThemeUpdateController::class, 'check']);
+        $g->post('/themes/{name:[a-z0-9_]{1,40}}/update', [ThemeUpdateController::class, 'update']);
 
         $g->get('/settings', [SettingsController::class, 'index']);
         $g->put('/settings', [SettingsController::class, 'update']);

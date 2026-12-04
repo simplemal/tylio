@@ -427,6 +427,7 @@ class Renderer
         };
         $icon = is_string($raw['icon'] ?? null) && preg_match('/^[a-z0-9-]+:[a-z0-9-]+$/', $raw['icon']) ? $raw['icon'] : 'lucide:palette';
         $version = is_string($raw['version'] ?? null) && preg_match('/^[0-9A-Za-z.+-]{1,20}$/', $raw['version']) ? $raw['version'] : '';
+        $repo = is_string($raw['update_repo'] ?? null) && preg_match('#^(?!\.)[A-Za-z0-9_.-]{1,100}/(?!\.)[A-Za-z0-9_.-]{1,100}$#', $raw['update_repo']) ? $raw['update_repo'] : '';
         return [
             'id' => $name,
             'label' => $text($raw['label'] ?? null, $name),
@@ -435,6 +436,7 @@ class Renderer
             'version' => $version,
             'block_style' => $list($raw['block_style'] ?? null, static::BLOCK_STYLE_KEYS),
             'block_style_skip' => $list($raw['block_style_skip'] ?? null),
+            'update_repo' => $repo,
         ];
     }
 

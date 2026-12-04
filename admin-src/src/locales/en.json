@@ -329,7 +329,26 @@
         "label": "Mosaic",
         "description": "Tiles side by side on two columns, the classic tylio layout."
       },
-      "install": "More themes: copy the theme folder into themes/ on the server and reload this page."
+      "install": "More themes: copy the theme folder into themes/ on the server and reload this page. Themes with \"update_repo\" in theme.json can be updated from here.",
+      "update": {
+        "action": "Update theme",
+        "running": "Updating…",
+        "upToDate": "up to date",
+        "unavailable": "updates can't be checked",
+        "done": "Theme updated to v{version}.",
+        "errors": {
+          "not_writable": "The server can't write to the theme folder: give themes/ to the web server user.",
+          "unreachable": "GitHub unreachable, or private repository without THEMES_GITHUB_TOKEN.",
+          "no_asset": "The release has no theme package (.tar.gz).",
+          "download_failed": "Package download failed.",
+          "extract_failed": "Package can't be read.",
+          "invalid_package": "The package isn't a valid theme for this repository.",
+          "install_failed": "Install failed: the previous theme was restored.",
+          "temp_dir": "Can't create the temporary folder in data/.",
+          "not_updatable": "This theme doesn't declare an update repository.",
+          "unknown": "Update failed."
+        }
+      }
     },
     "background": {
       "title": "Background",

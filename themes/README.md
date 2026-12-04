@@ -26,11 +26,14 @@ themes/<name>/            name: lowercase letters, digits, underscore
   "icon": "lucide:palette",
   "version": "1.0.0",
   "block_style": ["accent", "layout", "nav", "path", "ghost", "unit"],
-  "block_style_skip": ["hero", "footer"]
+  "block_style_skip": ["hero", "footer"],
+  "update_repo": "owner/repo"
 }
 ```
 
 `block_style` lists the per-block controls the admin shows in the "Section" panel (stored in the block's `style`); `block_style_skip` hides that panel for some block types. When a theme other than Mosaic is active, the Mosaic-only controls (span, alignment, background, title size) are hidden.
+
+`update_repo` (optional) enables updates from Admin → Theme: tylio compares `version` with the latest GitHub release of that repository and, when it is newer, offers an "Update theme" button that downloads the first `.tar.gz` asset of the release and replaces the theme folder. The archive must contain the theme files (optionally inside one top folder) and a `theme.json` with the same `update_repo`. For private repositories set `THEMES_GITHUB_TOKEN` in `.env` (fine-grained token, read-only *Contents*). The web server user must be able to write `themes/` and the theme folder.
 
 ## Template API
 

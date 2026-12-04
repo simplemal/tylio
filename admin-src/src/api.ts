@@ -14,6 +14,7 @@ import {
   type Submission,
   type Theme,
   type ThemeSkin,
+  type ThemeUpdateInfo,
   type MailTestResponse,
   type UpdateApplyResponse,
   type UpdateCheckResponse,
@@ -119,6 +120,9 @@ export const api = {
 
   // Theme
   getTheme: () => request<{ theme: Theme; skins?: ThemeSkin[] }>('/theme'),
+  getThemeUpdates: () => request<{ themes: Record<string, ThemeUpdateInfo> }>('/themes/updates'),
+  installThemeUpdate: (name: string) =>
+    request<{ ok: boolean; version?: string }>(`/themes/${encodeURIComponent(name)}/update`, { method: 'POST' }),
   updateTheme: (theme: Theme) =>
     request<{ theme: Theme }>('/theme', { method: 'PUT', body: JSON.stringify({ theme }) }),
 

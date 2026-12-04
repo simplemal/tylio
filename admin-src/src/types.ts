@@ -552,6 +552,14 @@ export interface ThemeSkin {
   version: string
   block_style: string[]
   block_style_skip: string[]
+  update_repo?: string
+}
+
+export interface ThemeUpdateInfo {
+  current: string
+  latest: string | null
+  outdated: boolean
+  error: string | null
 }
 
 // =====================================================================
