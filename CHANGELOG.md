@@ -6,6 +6,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.6.2 — 2026-12-04
+
+### Added — anteprima del blocco con le modifiche non salvate
+
+L'anteprima a destra dell'editor si aggiorna mentre modifichi, senza dover salvare: dopo una breve pausa nella digitazione l'admin invia i dati correnti del blocco a `POST /api/preview`, che li rende al posto di quelli salvati senza scrivere nulla nel database. Se annulli le modifiche, l'anteprima torna alla versione salvata. Stesso endpoint anche sulla piattaforma per i tenant.
+
+### Changed — competenze richiudibili
+
+Nell'editor della tessera Competenze ogni voce è un riquadro richiudibile con il nome come intestazione, come già avviene per i Link.
+
+### Files
+
+- `tylio/app/Controllers/PageController.php`, `tylio/app/Services/Renderer.php`, `tylio/app/routes.php`, `tylio/app/Services/BlockRegistry.php`
+- `tylio/admin-src/src/views/EditBlock.vue`, `tylio/admin-src/src/locales/{it,en}.json`
+- `tylio-platform/src/Controllers/TenantPageController.php`, `tylio-platform/src/Services/TenantRenderer.php`, `tylio-platform/src/routes.php`
+
+
 ## v0.6.1 — 2026-12-04
 
 ### Fixed — i campi numerici dell'editor si svuotavano mentre scrivi
