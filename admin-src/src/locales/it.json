@@ -227,8 +227,8 @@
       "unitHelp": "Singolare e plurale separati da virgola. Mostra il numero di elementi sotto il titolo."
     },
     "loading": "Carico…",
-    "previewSavedNotice": "L’anteprima mostra l’ultima versione salvata. {save} per vedere le modifiche correnti.",
-    "previewHint": "Anteprima isolata di questa tessera. Salva per aggiornare.",
+    "previewSavedNotice": "L’anteprima mostra anche le modifiche non salvate. {save} per pubblicarle.",
+    "previewHint": "Anteprima isolata di questa tessera, si aggiorna mentre modifichi.",
     "previewReload": "Ricarica",
     "previewTitle": "Anteprima · Mobile",
     "previewIframeTitle": "Anteprima del blocco"

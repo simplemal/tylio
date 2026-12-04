@@ -104,6 +104,7 @@ return static function (App $app): void {
         $g->delete('/favicon', [FaviconController::class, 'destroy']);
 
         $g->get('/preview', [PageController::class, 'preview']);
+        $g->post('/preview', [PageController::class, 'previewDraft']);
         $g->get('/stats', [SettingsController::class, 'stats']);
         $g->get('/submissions', [SubmissionsController::class, 'index']);
         $g->get('/submissions/unread-count', [SubmissionsController::class, 'unreadCount']);

@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 use Tylio\Config;
+use Tylio\Controllers\PageController;
 use Tylio\Controllers\ThemeController;
 use Tylio\Services\I18n;
 use Tylio\Services\Renderer;
@@ -166,5 +167,21 @@ final class RendererSkinTest extends TestCase
         $this->assertArrayNotHasKey('skin', $sanitize->invoke($controller, ['skin' => 'broken']));
         $this->assertArrayNotHasKey('skin', $sanitize->invoke($controller, ['skin' => 'evil"}']));
         $this->assertArrayNotHasKey('skin', $sanitize->invoke($controller, ['skin' => ['demo']]));
+    }
+
+    public function test_draft_block_overrides_saved_data_for_preview(): void
+    {
+        $this->assertNull(PageController::parseDraft(['only' => 'x', 'draft' => '{"data":{}}']));
+        $this->assertNull(PageController::parseDraft(['only' => '7', 'draft' => '{"style":{}}']));
+        $this->assertNull(PageController::parseDraft(['only' => '7', 'draft' => ['data' => []]]));
+        $draft = PageController::parseDraft(['only' => '7', 'draft' => '{"data":{"text":"New"},"style":"bad"}']);
+        $this->assertSame(['id' => 7, 'data' => ['text' => 'New'], 'style' => []], $draft);
+        $blocks = [['id' => 7, 'data' => ['text' => 'Old'], 'style' => ['accent' => 'red']], ['id' => 8, 'data' => ['text' => 'Keep'], 'style' => []]];
+        $this->assertSame($blocks, $this->renderer->applyDraftBlock($blocks));
+        $this->renderer->setDraftBlock($draft);
+        $out = $this->renderer->applyDraftBlock($blocks);
+        $this->assertSame(['text' => 'New'], $out[0]['data']);
+        $this->assertSame([], $out[0]['style']);
+        $this->assertSame($blocks[1], $out[1]);
     }
 }

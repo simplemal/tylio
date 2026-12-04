@@ -215,6 +215,37 @@ HTML;
             ->withHeader('X-Frame-Options', 'SAMEORIGIN');
     }
 
+    public function previewDraft(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        $draft = self::parseDraft((array)$request->getParsedBody());
+        if ($draft === null) return $response->withStatus(422);
+        $this->renderer->setDraftBlock($draft);
+        $html = $this->renderer->renderPage(false, $draft['id']);
+        $response->getBody()->write($html);
+        return $response
+            ->withHeader('Content-Type', 'text/html; charset=utf-8')
+            ->withHeader('Cache-Control', 'no-store')
+            ->withHeader('X-Frame-Options', 'SAMEORIGIN');
+    }
+
+    /**
+     * @param array<string,mixed> $body
+     * @return array{id:int,data:array<string,mixed>,style:array<string,mixed>}|null
+     */
+    public static function parseDraft(array $body): ?array
+    {
+        $id = (string)($body['only'] ?? '');
+        $raw = $body['draft'] ?? '';
+        if (!ctype_digit($id) || !is_string($raw) || $raw === '' || strlen($raw) > 1_000_000) return null;
+        $draft = json_decode($raw, true);
+        if (!is_array($draft) || !is_array($draft['data'] ?? null)) return null;
+        return [
+            'id' => (int)$id,
+            'data' => $draft['data'],
+            'style' => is_array($draft['style'] ?? null) ? $draft['style'] : [],
+        ];
+    }
+
     public function adminShell(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $shellPath = $this->config->path('admin/index.html');

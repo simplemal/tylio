@@ -21,6 +21,9 @@ class Renderer
 
     protected ?ThemeSite $site = null;
 
+    /** @var array{id:int,data:array<string,mixed>,style:array<string,mixed>}|null */
+    protected ?array $draftBlock = null;
+
     private ?array $themesCache = null;
 
     private array $bootedThemes = [];
@@ -87,6 +90,27 @@ class Renderer
             $out[$r['key']] = json_decode($r['value'], true);
         }
         return $out;
+    }
+
+    public function setDraftBlock(?array $draft): void
+    {
+        $this->draftBlock = $draft;
+    }
+
+    /**
+     * @param list<array<string,mixed>> $blocks
+     * @return list<array<string,mixed>>
+     */
+    public function applyDraftBlock(array $blocks): array
+    {
+        if ($this->draftBlock === null) return $blocks;
+        foreach ($blocks as &$b) {
+            if ((int)($b['id'] ?? 0) !== (int)$this->draftBlock['id']) continue;
+            $b['data'] = $this->draftBlock['data'];
+            $b['style'] = $this->draftBlock['style'];
+        }
+        unset($b);
+        return $blocks;
     }
 
     public function loadBlocks(bool $includeDisabled = false, ?int $onlyId = null): array
@@ -273,7 +297,7 @@ class Renderer
     {
         $theme = $this->loadTheme();
         $settings = $this->loadSettings();
-        $blocks = $this->loadBlocks($includeDisabled || $onlyId !== null, $onlyId);
+        $blocks = $this->applyDraftBlock($this->loadBlocks($includeDisabled || $onlyId !== null, $onlyId));
 
         // Lock in the locale for this render: site.locale wins; otherwise
         // fall back to the Accept-Language header sent by the visitor.

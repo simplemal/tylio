@@ -227,8 +227,8 @@
       "unitHelp": "Singular and plural separated by a comma. Shows the number of items under the title."
     },
     "loading": "Loading…",
-    "previewSavedNotice": "The preview shows the last saved version. {save} to see the current changes.",
-    "previewHint": "Isolated preview of this tile. Save to refresh.",
+    "previewSavedNotice": "The preview includes unsaved changes. {save} to publish them.",
+    "previewHint": "Isolated preview of this tile, updated as you edit.",
     "previewReload": "Reload",
     "previewTitle": "Preview · Mobile",
     "previewIframeTitle": "Block preview"

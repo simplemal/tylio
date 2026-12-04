@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api'
 import type { Block, BlockType, ThemeSkin } from '../types'
 import Field from '../components/Field.vue'
 import { useConfirm } from '../composables/useConfirm'
+import { useAuth } from '../stores/auth'
 
 const { t } = useI18n()
 const { confirm } = useConfirm()
@@ -31,6 +32,34 @@ const isDirty = computed(() => {
   if (!block.value) return false
   return JSON.stringify(block.value) !== savedSnapshot.value
 })
+
+const auth = useAuth()
+const previewForm = ref<HTMLFormElement | null>(null)
+const previewIsDraft = ref(false)
+const draftJson = computed(() =>
+  block.value ? JSON.stringify({ data: block.value.data, style: block.value.style ?? {} }) : '',
+)
+let previewTimer: ReturnType<typeof setTimeout> | undefined
+
+function refreshPreview(force = false) {
+  if (isDirty.value && previewForm.value) {
+    previewForm.value.submit()
+    previewIsDraft.value = true
+  } else if (force || previewIsDraft.value) {
+    cacheBust.value = Date.now()
+    previewIsDraft.value = false
+  }
+}
+
+watch(
+  draftJson,
+  () => {
+    clearTimeout(previewTimer)
+    previewTimer = setTimeout(() => refreshPreview(), 400)
+  },
+)
+
+onBeforeUnmount(() => clearTimeout(previewTimer))
 
 /**
  * Forward-compatibility migration applied to a block's `data` after the
@@ -85,6 +114,7 @@ async function save() {
     block.value = r.block
     savedSnapshot.value = JSON.stringify(r.block)
     cacheBust.value = Date.now()
+    previewIsDraft.value = false
   } finally {
     saving.value = false
   }
@@ -685,7 +715,7 @@ async function applyDividerToAll() {
           <button
             class="btn-icon"
             :title="t('editBlock.previewReload')"
-            @click="cacheBust = Date.now()"
+            @click="refreshPreview(true)"
           >
             <iconify-icon icon="lucide:refresh-cw" width="16"></iconify-icon>
           </button>
@@ -695,14 +725,23 @@ async function applyDividerToAll() {
           style="aspect-ratio: 9/16"
         >
           <iframe
+            name="edit-block-preview"
             :src="`/api/preview?only=${block.id}&t=${cacheBust}`"
             class="w-full h-full border-0"
             :title="t('editBlock.previewIframeTitle')"
           />
         </div>
-        <!-- When the block is "dirty", clearly indicate that the preview
-             is the SAVED (old) version and doesn't reflect the current
-             changes. Saving is the only way to see them. -->
+        <form
+          ref="previewForm"
+          method="post"
+          action="/api/preview"
+          target="edit-block-preview"
+          class="hidden"
+        >
+          <input type="hidden" name="_csrf" :value="auth.csrf ?? ''" />
+          <input type="hidden" name="only" :value="block.id" />
+          <input type="hidden" name="draft" :value="draftJson" />
+        </form>
         <p
           v-if="isDirty"
           class="text-xs mt-2 px-3 py-2 rounded-lg bg-ink-100/10 text-ink-100 border border-ink-100/20 flex items-start gap-2"
