@@ -6,6 +6,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.6.1 — 2026-12-04
+
+### Fixed — i campi numerici dell'editor si svuotavano mentre scrivi
+
+Nell'editor dei blocchi i campi di tipo numero (introdotti in v0.6.0: "Anno della prima puntata" del podcast e "dal" delle voci delle skill) cancellavano subito qualsiasi valore digitato, quindi non si potevano compilare. Il browser trasforma il valore in un numero, ma il campo accettava solo testo e lo mostrava vuoto. Ora il campo accetta anche i numeri e li salva come tali.
+
+### Files
+
+- `tylio/admin-src/src/components/Field.vue`
+
+
 ## v0.6.0 — 2026-12-03
 
 ### Added — temi installabili in `themes/`
