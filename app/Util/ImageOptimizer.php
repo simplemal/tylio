@@ -23,7 +23,7 @@ final class ImageOptimizer
         $info = @getimagesize($path);
         if (!$info) return null;
         [$srcW, $srcH] = $info;
-        $srcMime = (string)($info['mime'] ?? '');
+        $srcMime = $info['mime'];
 
         $raw = @file_get_contents($path);
         if ($raw === false) return null;

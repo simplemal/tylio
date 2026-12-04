@@ -149,7 +149,7 @@ return static function (): \Slim\App {
         \Slim\Exception\HttpNotFoundException::class,
         function (\Psr\Http\Message\ServerRequestInterface $request) use ($container) {
             $path = $request->getUri()->getPath();
-            $acceptLang = (string)($request->getHeaderLine('Accept-Language') ?? '');
+            $acceptLang = $request->getHeaderLine('Accept-Language');
             try {
                 $renderer = $container->get(\Tylio\Services\Renderer::class);
                 $body = $renderer->renderNotFound($path, $acceptLang);
