@@ -46,8 +46,13 @@ const value = computed({
 // specific shape. They all write back into `value` (which is `unknown`),
 // so the runtime model stays the same.
 const stringValue = computed({
-  get: () => (typeof value.value === 'string' ? value.value : ''),
-  set: (v: string) => {
+  get: () =>
+    typeof value.value === 'string'
+      ? value.value
+      : typeof value.value === 'number' && Number.isFinite(value.value)
+        ? String(value.value)
+        : '',
+  set: (v: string | number) => {
     value.value = v
   },
 })
