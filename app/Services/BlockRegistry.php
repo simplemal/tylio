@@ -170,6 +170,8 @@ final class BlockRegistry
                     ['key' => 'subtitle', 'label' => 'blocks.apps.fields.subtitle.label', 'type' => 'text', 'default' => ''],
                     ['key' => 'soon_label', 'label' => 'blocks.apps.fields.soon_label.label', 'type' => 'text', 'default' => '', 'help' => 'blocks.apps.fields.soon_label.help'],
                     ['key' => 'items', 'label' => 'blocks.apps.fields.items.label', 'type' => 'repeat', 'default' => [],
+                        'collapsible' => true,
+                        'collapsible_label_field' => 'name',
                         'of' => [
                             ['key' => 'name', 'label' => 'blocks.apps.fields.items.of.name.label', 'type' => 'text'],
                             ['key' => 'tagline', 'label' => 'blocks.apps.fields.items.of.tagline.label', 'type' => 'text'],

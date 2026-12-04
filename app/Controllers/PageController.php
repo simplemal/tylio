@@ -267,7 +267,9 @@ HTML;
                 ->withHeader('Retry-After', '600');
         }
         $response->getBody()->write((string)file_get_contents($shellPath));
-        return $response->withHeader('Content-Type', 'text/html; charset=utf-8');
+        return $response
+            ->withHeader('Content-Type', 'text/html; charset=utf-8')
+            ->withHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     public function project(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
