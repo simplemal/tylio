@@ -98,6 +98,28 @@ final class PageTest extends TestCase
         $this->assertStringContainsString('<a class="pg-btn pg-btn--ghost" href="/ripkie">Go</a>', $html);
     }
 
+    public function test_image_options_and_groups(): void
+    {
+        [$renderer] = $this->renderer();
+        $html = (new PageContent($renderer))->render([
+            ['type' => 'image', 'src' => '/uploads/logo.png', 'size' => 's', 'frame' => false],
+            ['type' => 'image', 'src' => '/uploads/shot.png', 'size' => 'huge'],
+            ['type' => 'group', 'layout' => ['background' => 'accent', 'align' => 'center'], 'blocks' => [
+                ['type' => 'heading', 'level' => 2, 'text' => 'Inside'],
+                ['type' => 'group', 'blocks' => [['type' => 'heading', 'text' => 'Nested']]],
+                ['type' => 'buttons', 'items' => [['label' => 'Go', 'url' => '/x']]],
+            ]],
+            ['type' => 'group', 'blocks' => [['type' => 'unknown']]],
+        ]);
+        $this->assertStringContainsString('<figure class="pg-fig pg-fig--s pg-bare">', $html);
+        $this->assertStringContainsString('<figure class="pg-fig pg-fig--l">', $html);
+        $this->assertStringContainsString('pg-b--group pg-w--wide pg-a--center', $html);
+        $this->assertStringContainsString('pg-bg--accent"><div class="pg-b__in"><div class="pg-group">', $html);
+        $this->assertStringContainsString('Inside', $html);
+        $this->assertStringNotContainsString('Nested', $html);
+        $this->assertSame(1, substr_count($html, 'pg-b--group'));
+    }
+
     public function test_unlinked_page_renders_with_noindex(): void
     {
         [$renderer, $method, $root] = $this->renderer();

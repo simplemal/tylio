@@ -53,6 +53,18 @@ function removeButton(i: number) {
         <input v-model="block.caption" type="text" :placeholder="t('pageEditor.fields.caption')" />
       </div>
       <input v-model="block.link" type="url" :placeholder="t('pageEditor.fields.imageLink')" />
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <div class="flex items-center gap-2">
+          <span class="text-ink-300">{{ t('pageEditor.fields.imageSize') }}</span>
+          <div class="pe-seg">
+            <button v-for="s in ['s', 'm', 'l'] as const" :key="s" type="button" class="pe-seg__btn" :class="{ 'is-active': (block.size ?? 'l') === s }" @click="block.size = s">{{ t('pageEditor.fields.imageSizes.' + s) }}</button>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-sm text-ink-300 cursor-pointer">
+          <input type="checkbox" class="!w-auto" :checked="block.frame !== false" @change="block.frame = ($event.target as HTMLInputElement).checked" />
+          {{ t('pageEditor.fields.frame') }}
+        </label>
+      </div>
     </div>
 
     <div v-else-if="block.type === 'gallery'" class="space-y-3">
@@ -77,6 +89,10 @@ function removeButton(i: number) {
         <iconify-icon icon="lucide:plus" width="16"></iconify-icon>
         {{ t('pageEditor.fields.addImage') }}
       </button>
+      <label class="flex items-center gap-2 text-sm text-ink-300 cursor-pointer">
+        <input type="checkbox" class="!w-auto" :checked="block.frame !== false" @change="block.frame = ($event.target as HTMLInputElement).checked" />
+        {{ t('pageEditor.fields.frame') }}
+      </label>
     </div>
 
     <div v-else-if="block.type === 'video'" class="space-y-3">
@@ -103,6 +119,10 @@ function removeButton(i: number) {
         </div>
         <RichText v-model="block.doc" compact />
       </div>
+      <label class="flex items-center gap-2 text-sm text-ink-300 cursor-pointer">
+        <input type="checkbox" class="!w-auto" :checked="block.frame !== false" @change="block.frame = ($event.target as HTMLInputElement).checked" />
+        {{ t('pageEditor.fields.frame') }}
+      </label>
     </div>
 
     <div v-else-if="block.type === 'columns'" class="space-y-3">

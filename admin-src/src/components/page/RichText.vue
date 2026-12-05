@@ -125,14 +125,17 @@ const actions: (Action | '|')[] = [
   background: rgb(var(--ink-700-rgb));
 }
 :deep(.rt-content) {
-  min-height: 90px;
+  min-height: 200px;
+  max-height: 70vh;
+  overflow-y: auto;
+  resize: vertical;
   padding: 12px 14px;
   outline: none;
   font-size: 15px;
   line-height: 1.6;
 }
 .rt--compact :deep(.rt-content) {
-  min-height: 70px;
+  min-height: 140px;
 }
 :deep(.rt-content p) {
   margin: 0 0 0.6em;

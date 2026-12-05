@@ -952,7 +952,8 @@
       "quote": "Citazione",
       "code": "Codice",
       "separator": "Separatore",
-      "spacer": "Spaziatore"
+      "spacer": "Spaziatore",
+      "group": "Gruppo"
     },
     "layout": {
       "width": "Larghezza",
@@ -1017,7 +1018,15 @@
       "quoteText": "Testo della citazione",
       "quoteCite": "Autore o fonte",
       "codePlaceholder": "Codice",
-      "spacerSize": "Altezza"
-    }
+      "spacerSize": "Altezza",
+      "frame": "Cornice",
+      "imageSize": "Dimensione",
+      "imageSizes": {
+        "s": "Piccola",
+        "m": "Media",
+        "l": "Piena"
+      }
+    },
+    "addToGroup": "Aggiungi al gruppo"
   }
 }

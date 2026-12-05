@@ -701,6 +701,12 @@ a{color:inherit;text-decoration:none}
 .pg-code{margin:0;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--text) 7%,transparent);overflow:auto;font-size:14px;line-height:1.55;text-align:left}
 .pg-code code{background:none;padding:0}
 .pg-sep{border:0;border-top:1px solid color-mix(in srgb,var(--text) 15%,transparent);margin:0}
+.pg-fig--s img{width:min(100%,160px)}
+.pg-fig--m img{width:min(100%,480px)}
+.pg-a--center .pg-fig img{margin-inline:auto}
+.pg-a--right .pg-fig img{margin-left:auto}
+.pg-bare img{border:0;border-radius:0;background:none;box-shadow:none}
+.pg-group{display:flex;flex-direction:column}
 @media (max-width:720px){.pg-mt,.pg-cols{grid-template-columns:1fr}.pg-mt--right .pg-mt__media{order:0}.pg-gallery{grid-template-columns:repeat(2,1fr)}}
 
 /* Bio tile: same markdown but larger font for long-form text. */

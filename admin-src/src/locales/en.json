@@ -952,7 +952,8 @@
       "quote": "Quote",
       "code": "Code",
       "separator": "Separator",
-      "spacer": "Spacer"
+      "spacer": "Spacer",
+      "group": "Group"
     },
     "layout": {
       "width": "Width",
@@ -1017,7 +1018,15 @@
       "quoteText": "Quote text",
       "quoteCite": "Author or source",
       "codePlaceholder": "Code",
-      "spacerSize": "Height"
-    }
+      "spacerSize": "Height",
+      "frame": "Frame",
+      "imageSize": "Size",
+      "imageSizes": {
+        "s": "Small",
+        "m": "Medium",
+        "l": "Full"
+      }
+    },
+    "addToGroup": "Add to group"
   }
 }

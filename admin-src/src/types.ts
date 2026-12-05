@@ -810,6 +810,7 @@ export type PageBlockKind =
   | 'code'
   | 'separator'
   | 'spacer'
+  | 'group'
 
 export interface PageBlock {
   id: string
@@ -832,6 +833,8 @@ export interface PageBlock {
   cite?: string
   code?: string
   size?: 's' | 'm' | 'l' | 'xl'
+  frame?: boolean
+  blocks?: PageBlock[]
 }
 
 export interface PageData {

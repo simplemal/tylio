@@ -5,7 +5,7 @@ namespace Tylio\Services;
 
 final class PageContent
 {
-    public const TYPES = ['text', 'heading', 'markdown', 'image', 'gallery', 'video', 'media_text', 'columns', 'buttons', 'quote', 'code', 'separator', 'spacer'];
+    public const TYPES = ['text', 'heading', 'markdown', 'image', 'gallery', 'video', 'media_text', 'columns', 'buttons', 'quote', 'code', 'separator', 'spacer', 'group'];
     private const WIDTHS = ['text', 'wide', 'full'];
     private const ALIGNS = ['left', 'center', 'right'];
     private const SPACES = ['none', 's', 'm', 'l', 'xl'];
@@ -27,10 +27,10 @@ final class PageContent
     /**
      * @param array<string,mixed> $b
      */
-    private function block(array $b): string
+    private function block(array $b, bool $nested = false): string
     {
         $type = (string)($b['type'] ?? '');
-        if (!in_array($type, self::TYPES, true)) return '';
+        if (!in_array($type, self::TYPES, true) || ($nested && $type === 'group')) return '';
         $inner = match ($type) {
             'text' => $this->richText($b['doc'] ?? null),
             'heading' => $this->heading($b),
@@ -45,10 +45,11 @@ final class PageContent
             'code' => $this->code($b),
             'separator' => '<hr class="pg-sep">',
             'spacer' => '',
+            'group' => $this->group($b),
         };
         if ($inner === '' && $type !== 'spacer') return '';
         $layout = is_array($b['layout'] ?? null) ? $b['layout'] : [];
-        $defaultWidth = in_array($type, ['gallery', 'media_text', 'columns', 'video'], true) ? 'wide' : 'text';
+        $defaultWidth = in_array($type, ['gallery', 'media_text', 'columns', 'video', 'group'], true) ? 'wide' : 'text';
         $width = self::pick($layout['width'] ?? null, self::WIDTHS, $defaultWidth);
         $align = self::pick($layout['align'] ?? null, self::ALIGNS, 'left');
         $top = self::pick($layout['space_top'] ?? null, self::SPACES, 'm');
@@ -84,6 +85,22 @@ final class PageContent
     }
 
     /** @param array<string,mixed> $b */
+    private function group(array $b): string
+    {
+        $out = '';
+        foreach (is_array($b['blocks'] ?? null) ? $b['blocks'] : [] as $child) {
+            if (is_array($child)) $out .= $this->block($child, true);
+        }
+        return $out === '' ? '' : '<div class="pg-group">' . $out . '</div>';
+    }
+
+    /** @param array<string,mixed> $b */
+    private static function bare(array $b): bool
+    {
+        return array_key_exists('frame', $b) && $b['frame'] === false;
+    }
+
+    /** @param array<string,mixed> $b */
     private function heading(array $b): string
     {
         $text = trim((string)($b['text'] ?? ''));
@@ -102,7 +119,8 @@ final class PageContent
         $link = $this->url($b['link'] ?? '');
         if ($link !== '') $img = '<a' . $this->linkAttrs($link) . '>' . $img . '</a>';
         $caption = trim((string)($b['caption'] ?? ''));
-        return '<figure class="pg-fig">' . $img . ($caption !== '' ? '<figcaption>' . $this->e($caption) . '</figcaption>' : '') . '</figure>';
+        $size = self::pick($b['size'] ?? null, ['s', 'm', 'l'], 'l');
+        return '<figure class="pg-fig pg-fig--' . $size . (self::bare($b) ? ' pg-bare' : '') . '">' . $img . ($caption !== '' ? '<figcaption>' . $this->e($caption) . '</figcaption>' : '') . '</figure>';
     }
 
     /** @param array<string,mixed> $b */
@@ -118,7 +136,7 @@ final class PageContent
         if ($items === '') return '';
         $cols = (int)($b['cols'] ?? 3);
         $cols = $cols >= 2 && $cols <= 4 ? $cols : 3;
-        return '<div class="pg-gallery" style="--pg-cols:' . $cols . '">' . $items . '</div>';
+        return '<div class="pg-gallery' . (self::bare($b) ? ' pg-bare' : '') . '" style="--pg-cols:' . $cols . '">' . $items . '</div>';
     }
 
     /** @param array<string,mixed> $b */
@@ -141,7 +159,7 @@ final class PageContent
         if ($src === '' && $text === '') return '';
         $side = ($b['side'] ?? '') === 'right' ? 'right' : 'left';
         $media = $src !== '' ? '<div class="pg-mt__media"><img src="' . $this->e($src) . '" alt="' . $this->e($b['alt'] ?? '') . '" loading="lazy"></div>' : '';
-        return '<div class="pg-mt pg-mt--' . $side . '">' . $media . '<div class="pg-mt__text">' . $text . '</div></div>';
+        return '<div class="pg-mt pg-mt--' . $side . (self::bare($b) ? ' pg-bare' : '') . '">' . $media . '<div class="pg-mt__text">' . $text . '</div></div>';
     }
 
     /** @param array<string,mixed> $b */
