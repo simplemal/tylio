@@ -26,15 +26,16 @@ import {
   syncComputedDefaults,
   ownClass,
   type SiteStyles,
+  type TextLinkRequest,
 } from '../components/design/setup'
-import { attachGrid, clearPlacement, placeNew } from '../components/design/grid'
+import { attachGrid, clearPlacement, placeBelow, placeNew } from '../components/design/grid'
 import { blocksToVisual } from '../components/design/convert'
 
 const { t } = useI18n()
 const { confirm } = useConfirm()
 const props = defineProps<{ id: string }>()
 const router = useRouter()
-const { load, linkedBy } = usePages()
+const { load, linkedBy, pages } = usePages()
 
 type Tab = 'add' | 'style' | 'settings' | 'layers' | 'page'
 const tabs: { id: Tab; icon: string }[] = [
@@ -59,6 +60,15 @@ const importOpen = ref(false)
 const iconOpen = ref(false)
 const importHtml = ref('')
 const importMode = ref<'replace' | 'append'>('replace')
+const linkReq = shallowRef<TextLinkRequest | null>(null)
+const linkHref = ref('')
+const linkBlank = ref(false)
+const linkInput = ref<HTMLInputElement | null>(null)
+const pageLinks = computed(() =>
+  pages.value
+    .map((p) => ({ url: `/${(p.data as PageData).slug ?? ''}`, title: (p.data as PageData).title ?? '' }))
+    .filter((p) => p.url !== '/'),
+)
 let mediaTarget: ((m: MediaItem) => void) | null = null
 
 const canvasEl = ref<HTMLElement | null>(null)
@@ -70,6 +80,7 @@ const editor = shallowRef<Editor | null>(null)
 let grid: { destroy: () => void } | null = null
 let site: SiteStyles | null = null
 let autoPlace = true
+let duplicating: Component | null = null
 
 const blocks = computed(() => designBlocks(t))
 const data = computed(() => (page.value?.data ?? {}) as PageData)
@@ -169,8 +180,24 @@ async function init() {
       ed.on('update', () => changes.value++)
       if (converted) fitImageRatios(ed)
     }, 300)
-    ed.on('component:add', (c: Component) => {
-      if (!autoPlace || !isGridItem(c)) return
+    ed.on('component:add', (c: Component, opts?: object) => {
+      if (!autoPlace || (opts as { fromUndo?: boolean } | undefined)?.fromUndo || !isGridItem(c)) return
+      if ((opts as { action?: string } | undefined)?.action === 'move-component') {
+        const prev = (c as unknown as { prevColl?: { parent?: Component } }).prevColl?.parent
+        if (prev && prev !== c.parent()) {
+          requestAnimationFrame(() => {
+            placeNew(ed, c)
+            clearPlacement(ed, c, MOBILE_MEDIA)
+          })
+        }
+        return
+      }
+      const original = duplicating
+      if (original) {
+        duplicating = null
+        placeBelow(ed, c, original)
+        return
+      }
       requestAnimationFrame(() => {
         placeNew(ed, c)
         if (hasClass(c, 'pz-image') && String(c.components().at(0)?.get('src') ?? '').startsWith('data:')) pickImage(c)
@@ -197,6 +224,13 @@ async function init() {
   })
   ed.on('change:device', () => setTimeout(syncSoon, 350))
   ed.on('pz:pick-image', (c: Component) => pickImage(c))
+  ed.on('pz:duplicate', duplicate)
+  ed.on('pz:text-link', (req: TextLinkRequest) => {
+    linkReq.value = req
+    linkHref.value = req.href
+    linkBlank.value = req.blank
+    void nextTick(() => linkInput.value?.focus())
+  })
   ed.on('asset:custom', (p: AssetsCustomData) => {
     if (!p.open) return
     openMedia((m) => {
@@ -351,8 +385,10 @@ function duplicate() {
   const ed = editor.value
   const c = selected.value
   if (!ed || !c) return
+  duplicating = c
   ed.runCommand('core:copy')
   ed.runCommand('core:paste')
+  duplicating = null
 }
 
 function removeSelected() {
@@ -370,6 +406,22 @@ function undo() {
 }
 function redo() {
   editor.value?.UndoManager.redo()
+}
+
+function applyLink() {
+  const req = linkReq.value
+  const href = linkHref.value.trim()
+  if (!req) return
+  if (href) req.apply(href, linkBlank.value)
+  else req.remove()
+  linkReq.value = null
+  changes.value++
+}
+
+function removeLink() {
+  linkReq.value?.remove()
+  linkReq.value = null
+  changes.value++
 }
 
 function openImport() {
@@ -606,7 +658,7 @@ const placeholder = PLACEHOLDER_IMG
               </div>
               <div v-if="sel.isItem" class="dz-group">
                 <p class="dz-hint">{{ device === 'mobile' ? t('design.gridHintMobile') : t('design.gridHint') }}</p>
-                <button type="button" class="dz-act dz-act--wide" @click="resetPlacement">
+                <button v-if="device === 'mobile'" type="button" class="dz-act dz-act--wide" @click="resetPlacement">
                   <iconify-icon icon="lucide:rotate-ccw" width="16"></iconify-icon><span>{{ t('design.resetPlacement') }}</span>
                 </button>
               </div>
@@ -675,6 +727,29 @@ const placeholder = PLACEHOLDER_IMG
     <IconPicker v-model:open="iconOpen" :model-value="sel?.icon ?? ''" @update:model-value="setButtonIcon($event)" />
 
     <Teleport to="body">
+      <div v-if="linkReq" class="fixed inset-0 z-50 bg-ink-950/70 flex items-center justify-center p-4" @click.self="linkReq = null">
+        <form class="bg-ink-900 border border-white/5 rounded-tile w-full max-w-md p-5 flex flex-col gap-4" @submit.prevent="applyLink">
+          <h2 class="font-display text-lg">{{ t('design.textLink') }}</h2>
+          <label class="dz-field">
+            <span>{{ t('design.linkUrl') }}</span>
+            <input ref="linkInput" v-model="linkHref" type="text" list="dz-page-links" :placeholder="t('design.linkUrlPlaceholder')" @keydown.esc.prevent="linkReq = null" />
+            <datalist id="dz-page-links">
+              <option v-for="p in pageLinks" :key="p.url" :value="p.url">{{ p.title }}</option>
+            </datalist>
+          </label>
+          <label class="dz-check">
+            <input v-model="linkBlank" type="checkbox" />
+            {{ t('design.newTab') }}
+          </label>
+          <div class="flex items-center gap-2">
+            <button v-if="linkReq.editing" type="button" class="btn btn-ghost" @click="removeLink">{{ t('design.removeLink') }}</button>
+            <div class="ml-auto flex gap-2">
+              <button type="button" class="btn btn-ghost" @click="linkReq = null">{{ t('common.cancel') }}</button>
+              <button type="submit" class="btn btn-primary">{{ t('common.confirm') }}</button>
+            </div>
+          </div>
+        </form>
+      </div>
       <div v-if="importOpen" class="fixed inset-0 z-50 bg-ink-950/85 backdrop-blur-sm flex items-center justify-center p-4" @click.self="importOpen = false">
         <div class="bg-ink-900 border border-white/5 rounded-tile w-full max-w-3xl p-5 flex flex-col gap-4">
           <h2 class="font-display text-xl">{{ t('design.importTitle') }}</h2>
@@ -705,6 +780,7 @@ const placeholder = PLACEHOLDER_IMG
   color: rgb(var(--ink-50-rgb, 245 245 245));
 }
 .dz-top {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -716,7 +792,7 @@ const placeholder = PLACEHOLDER_IMG
   flex-direction: column;
   min-width: 0;
   flex: 1 1 auto;
-  max-width: 320px;
+  max-width: min(320px, calc((100% - 340px) / 2 - 110px));
   line-height: 1.2;
 }
 .dz-top__title strong {
@@ -762,7 +838,12 @@ const placeholder = PLACEHOLDER_IMG
   padding: 3px;
   border-radius: 10px;
   background: rgb(255 255 255 / 0.05);
-  margin-left: 12px;
+}
+.dz-top > .dz-seg {
+  position: absolute;
+  top: 50%;
+  left: calc((100% - 340px) / 2);
+  transform: translate(-50%, -50%);
 }
 .dz-seg button {
   display: inline-flex;

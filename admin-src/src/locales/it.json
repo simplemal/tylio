@@ -1193,6 +1193,10 @@
     "iconChoose": "Scegli icona",
     "iconRemove": "Togli",
     "iconBefore": "Prima del testo",
-    "iconAfter": "Dopo il testo"
+    "iconAfter": "Dopo il testo",
+    "textLink": "Collegamento",
+    "linkUrl": "Indirizzo",
+    "linkUrlPlaceholder": "https://… oppure /pagina",
+    "removeLink": "Togli il collegamento"
   }
 }

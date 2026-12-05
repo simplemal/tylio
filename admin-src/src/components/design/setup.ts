@@ -106,17 +106,24 @@ const toolIcon = (icon: string) => `<iconify-icon icon="${icon}" width="15" heig
 
 function registerTypes(editor: Editor, t: T) {
   const dc = editor.Components
+  const move = { label: toolIcon('lucide:move'), command: () => undefined, attributes: { class: 'pz-tb-move', title: t('design.tbMove') } }
+  const remove = { label: toolIcon('lucide:trash-2'), command: 'tlb-delete', attributes: { title: t('common.delete') } }
+  const toolbar = [
+    move,
+    { label: toolIcon('lucide:copy'), command: (ed: Editor) => ed.trigger('pz:duplicate'), attributes: { title: t('design.duplicate') } },
+    remove,
+  ]
   dc.addType('pz-section', {
     isComponent: (el: HTMLElement) => el.tagName === 'SECTION' && el.classList?.contains('pz-section'),
     model: { defaults: { name: t('design.types.section'), tagName: 'section', draggable: 'body', droppable: true } },
   })
   dc.addType('pz-shape', {
     isComponent: (el: HTMLElement) => el.tagName === 'DIV' && el.classList?.contains('pz-shape'),
-    model: { defaults: { name: t('design.types.shape'), droppable: false } },
+    model: { defaults: { name: t('design.types.shape'), droppable: false, toolbar } },
   })
   dc.addType('pz-line', {
     isComponent: (el: HTMLElement) => el.tagName === 'HR' && el.classList?.contains('pz-line'),
-    model: { defaults: { name: t('design.types.line'), tagName: 'hr', droppable: false } },
+    model: { defaults: { name: t('design.types.line'), tagName: 'hr', droppable: false, toolbar } },
   })
   dc.addType('pz-image', {
     isComponent: (el: HTMLElement) => el.tagName === 'DIV' && el.classList?.contains('pz-image'),
@@ -125,9 +132,9 @@ function registerTypes(editor: Editor, t: T) {
         name: t('design.types.image'),
         droppable: false,
         toolbar: [
-          { label: toolIcon('lucide:move'), command: () => undefined, attributes: { class: 'pz-tb-move', title: t('design.tbMove') } },
+          move,
           { label: toolIcon('lucide:replace'), command: (ed: Editor) => ed.getSelected() && ed.trigger('pz:pick-image', ed.getSelected()), attributes: { title: t('design.tbReplace') } },
-          { label: toolIcon('lucide:trash-2'), command: 'tlb-delete', attributes: { title: t('common.delete') } },
+          remove,
         ],
       },
       init(this: Component) {
@@ -146,7 +153,7 @@ function registerTypes(editor: Editor, t: T) {
     extend: 'text',
     isComponent: (el: HTMLElement) => el.tagName === 'DIV' && el.classList?.contains('pz-text'),
     model: {
-      defaults: { name: t('design.types.text') },
+      defaults: { name: t('design.types.text'), toolbar },
       init(this: Component) {
         watchChildren(this)
       },
@@ -156,7 +163,7 @@ function registerTypes(editor: Editor, t: T) {
     extend: 'link',
     isComponent: (el: HTMLElement) => el.tagName === 'A' && el.classList?.contains('pz-btn'),
     model: {
-      defaults: { name: t('design.types.button'), droppable: false },
+      defaults: { name: t('design.types.button'), droppable: false, toolbar },
       init(this: Component) {
         watchChildren(this)
       },
@@ -233,7 +240,7 @@ function styleSectors(t: T) {
       name: t('design.style.box'),
       open: false,
       properties: [
-        { extend: 'padding', label: t('design.style.padding') },
+        { extend: 'padding', label: t('design.style.padding'), detached: true },
         { extend: 'min-height', label: t('design.style.minHeight') },
         { extend: 'max-width', label: t('design.style.maxWidth') },
       ],
@@ -265,7 +272,7 @@ function styleSectors(t: T) {
       name: t('design.style.borders'),
       open: false,
       properties: [
-        { extend: 'border-radius', label: t('design.style.radius') },
+        { extend: 'border-radius', label: t('design.style.radius'), detached: true },
         {
           extend: 'border',
           label: t('design.style.border'),
@@ -384,11 +391,17 @@ export function createDesignEditor({ t, mounts, project, html, css }: DesignInit
         { id: 'mobile', name: t('design.mobile'), width: '390px', widthMedia: '767px' },
       ],
     },
-    richTextEditor: { actions: ['bold', 'italic', 'underline', 'strikethrough', 'link'] },
+    richTextEditor: { actions: ['bold', 'italic', 'underline', 'strikethrough'] },
     plugins: [(ed: Editor) => registerTypes(ed, t)],
   })
 
   const rte = editor.RichTextEditor
+  rte.add('pz-link', {
+    icon: toolIcon('lucide:link'),
+    attributes: { title: t('design.textLink') },
+    state: (r: TextRte) => (r?.selection?.() && linkAt(r) ? 1 : 0),
+    result: (r: TextRte) => textLink(editor, r),
+  })
   const block = (tag: string, label: string) =>
     rte.add(`fmt-${tag}`, {
       icon: `<b style="font:600 11px/1 system-ui">${label}</b>`,
@@ -414,6 +427,71 @@ export function createDesignEditor({ t, mounts, project, html, css }: DesignInit
   editor.on('component:clone', (c: Component) => rekey(editor, c))
 
   return editor
+}
+
+interface TextRte {
+  el: HTMLElement
+  doc: Document
+  selection: () => Selection | null
+}
+
+export interface TextLinkRequest {
+  href: string
+  blank: boolean
+  editing: boolean
+  apply: (href: string, blank: boolean) => void
+  remove: () => void
+}
+
+function linkAt(r: TextRte): HTMLAnchorElement | null {
+  const node = r.selection()?.anchorNode
+  const el = node ? (node.nodeType === 1 ? (node as Element) : node.parentElement) : null
+  const a = el?.closest('a')
+  return a && r.el.contains(a) ? (a as HTMLAnchorElement) : null
+}
+
+function textLink(editor: Editor, r: TextRte) {
+  const sel = r.selection()
+  if (!sel || !sel.rangeCount) return
+  const range = sel.getRangeAt(0).cloneRange()
+  const existing = linkAt(r)
+  const restore = () => {
+    r.el.focus()
+    const s = r.doc.getSelection()
+    s?.removeAllRanges()
+    s?.addRange(range)
+  }
+  const setTarget = (a: Element, blank: boolean) => (blank ? a.setAttribute('target', '_blank') : a.removeAttribute('target'))
+  const request: TextLinkRequest = {
+    href: existing?.getAttribute('href') ?? '',
+    blank: existing?.getAttribute('target') === '_blank',
+    editing: !!existing,
+    apply(href, blank) {
+      if (existing) {
+        existing.setAttribute('href', href)
+        setTarget(existing, blank)
+      } else {
+        restore()
+        const mark = `#pz-link-${Date.now()}`
+        if (range.collapsed) {
+          const a = r.doc.createElement('a')
+          a.href = mark
+          a.textContent = href
+          range.insertNode(a)
+        } else {
+          r.doc.execCommand('createLink', false, mark)
+        }
+        r.el.querySelectorAll(`a[href="${mark}"]`).forEach((a) => {
+          a.setAttribute('href', href)
+          setTarget(a, blank)
+        })
+      }
+    },
+    remove() {
+      existing?.replaceWith(...Array.from(existing.childNodes))
+    },
+  }
+  editor.trigger('pz:text-link', request)
 }
 
 export interface SiteStyles {

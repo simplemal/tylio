@@ -6,6 +6,30 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.13.0 — 2026-12-05
+
+### Added — link nei testi
+
+- Nella barra del testo il pulsante Collegamento apre un piccolo pannello: indirizzo (con suggerimento delle pagine del sito), apertura in nuova scheda, e per un link esistente modifica o rimozione.
+
+### Fixed — spostare e organizzare gli elementi
+
+- Spostare un elemento non sposta più nient'altro: prima bastava spostarlo di lato perché tutto il resto della sezione scendesse.
+- Ingrandendo un elemento verso il basso scende solo ciò che sta sotto nelle stesse colonne, tutto della stessa quantità (gli elementi sovrapposti restano insieme); un solo Annulla riporta tutto com'era.
+- Ridimensionando pulsanti, linee e altri elementi, l'elemento riempie l'area disegnata invece di restare della misura di prima sopra il vicino; l'allineamento scelto nello Stile resta valido.
+- Spostare o ridimensionare un pulsante allineato non ne restringe più l'area.
+- Tutti gli elementi hanno la stessa barra: sposta nella griglia, duplica, elimina (le immagini: sposta, sostituisci, elimina). La vecchia freccia di GrapesJS, che rimandava l'elemento in fondo alla sezione, non c'è più.
+- Duplica mette la copia subito sotto l'originale (anche su mobile) e fa scendere ciò che sta sotto.
+- Riordinare gli elementi nei Livelli non li sposta più in fondo alla sezione; portati in un'altra sezione finiscono in fondo mantenendo larghezza e colonne.
+- Annullando una cancellazione l'elemento torna dov'era.
+- Spazio interno e arrotondamento: cambiando un solo lato o angolo gli altri non vengono più azzerati.
+- "Ripristina posizione" è disponibile solo su mobile, dove riporta l'elemento all'impilamento automatico; su desktop faceva saltare l'elemento in cima alla sezione.
+- I pulsanti Desktop/Mobile sono centrati sopra la pagina modificabile.
+
+### Files
+
+- `tylio/admin-src/src/components/design/{grid,setup}.ts`, `tylio/admin-src/src/views/DesignPage.vue`, `tylio/admin-src/src/locales/{it,en}.json`
+
 ## v0.12.0 — 2026-12-05
 
 ### Changed — l'editor visuale è l'editor delle pagine

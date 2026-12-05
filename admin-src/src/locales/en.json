@@ -1193,6 +1193,10 @@
     "iconChoose": "Choose icon",
     "iconRemove": "Remove",
     "iconBefore": "Before the text",
-    "iconAfter": "After the text"
+    "iconAfter": "After the text",
+    "textLink": "Link",
+    "linkUrl": "Address",
+    "linkUrlPlaceholder": "https://… or /page",
+    "removeLink": "Remove link"
   }
 }
