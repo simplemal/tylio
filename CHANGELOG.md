@@ -6,6 +6,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.11.1 — 2026-12-05
+
+### Fixed — editor visuale
+
+- Lo Stile mostrava valori finti di GrapesJS invece di quelli reali: "none" nel colore di sfondo, "solid" nel bordo, carattere e maiuscole senza valore. Ora i campi vuoti mostrano il valore effettivo dell'elemento (es. lo sfondo viola del pulsante).
+- Icona e stile del pulsante (Pieno/Contorno) sono ora in cima alla scheda Stile, dove si cercano.
+- Immagini: Cambia immagine, testo alternativo e adattamento sono in cima alla scheda Stile. Sull'immagine selezionata la barra ha tre comandi: Sposta (si trascina sulla griglia), Sostituisci (apre la libreria) ed Elimina.
+- Etichette dello Stile tutte in italiano (lati dello spazio interno, angoli, bordo, ombra, opzioni dell'immagine di sfondo).
+
+### Files
+
+- `tylio/admin-src/src/components/design/{setup,grid}.ts`, `tylio/admin-src/src/views/DesignPage.vue`, `tylio/admin-src/src/locales/{it,en}.json`
+
+
 ## v0.11.0 — 2026-12-05
 
 ### Added — editor visuale delle pagine

@@ -514,18 +514,7 @@ const placeholder = PLACEHOLDER_IMG
               <span class="dz-chip">{{ device === 'mobile' ? t('design.mobileOnly') : t('design.allDevices') }}</span>
             </div>
             <p v-else class="dz-hint">{{ t('design.selectHint') }}</p>
-            <div v-show="sel" ref="stylesEl" class="dz-gjs"></div>
-            <div ref="selectorsEl" class="dz-hidden"></div>
-          </div>
-
-          <div v-show="tab === 'settings'">
-            <p v-if="!sel" class="dz-hint">{{ t('design.selectHint') }}</p>
-            <template v-if="sel">
-              <div class="dz-selhead">
-                <strong>{{ sel.name }}</strong>
-                <code v-if="sel.cls">.{{ sel.cls }}</code>
-              </div>
-              <div v-if="sel.isImage" class="dz-group">
+              <div v-if="sel?.isImage" class="dz-group">
                 <div class="dz-thumb" @click="selected && pickImage(selected)">
                   <img :src="sel.src || placeholder" alt="" />
                   <span>{{ t('design.changeImage') }}</span>
@@ -542,6 +531,43 @@ const placeholder = PLACEHOLDER_IMG
                   </div>
                 </div>
               </div>
+            <div v-if="sel?.isButton" class="dz-group">
+              <div class="dz-field">
+                <span>{{ t('design.icon') }}</span>
+                <div class="dz-icon">
+                  <button type="button" class="dz-icon__pick" @click="iconOpen = true">
+                    <iconify-icon v-if="sel.icon" :icon="sel.icon" width="20"></iconify-icon>
+                    <iconify-icon v-else icon="lucide:plus" width="18"></iconify-icon>
+                    <span>{{ sel.icon || t('design.iconChoose') }}</span>
+                  </button>
+                  <button v-if="sel.icon" type="button" class="btn-icon" :title="t('design.iconRemove')" @click="setButtonIcon('')">
+                    <iconify-icon icon="lucide:x" width="16"></iconify-icon>
+                  </button>
+                </div>
+                <div v-if="sel.icon" class="dz-seg dz-seg--full">
+                  <button type="button" :class="{ 'is-on': !sel.iconAfter }" @click="setButtonIcon(sel.icon, false)">{{ t('design.iconBefore') }}</button>
+                  <button type="button" :class="{ 'is-on': sel.iconAfter }" @click="setButtonIcon(sel.icon, true)">{{ t('design.iconAfter') }}</button>
+                </div>
+              </div>
+              <div v-if="sel.isButton" class="dz-field">
+                <span>{{ t('design.buttonStyle') }}</span>
+                <div class="dz-seg dz-seg--full">
+                  <button type="button" :class="{ 'is-on': !sel.ghost }" @click="setButtonStyle(false)">{{ t('design.primary') }}</button>
+                  <button type="button" :class="{ 'is-on': sel.ghost }" @click="setButtonStyle(true)">{{ t('design.ghost') }}</button>
+                </div>
+              </div>
+            </div>
+            <div v-show="sel" ref="stylesEl" class="dz-gjs"></div>
+            <div ref="selectorsEl" class="dz-hidden"></div>
+          </div>
+
+          <div v-show="tab === 'settings'">
+            <p v-if="!sel" class="dz-hint">{{ t('design.selectHint') }}</p>
+            <template v-if="sel">
+              <div class="dz-selhead">
+                <strong>{{ sel.name }}</strong>
+                <code v-if="sel.cls">.{{ sel.cls }}</code>
+              </div>
               <div v-if="sel.isLink" class="dz-group">
                 <label class="dz-field">
                   <span>{{ t('design.link') }}</span>
@@ -551,30 +577,6 @@ const placeholder = PLACEHOLDER_IMG
                   <input type="checkbox" :checked="sel.blank" @change="setAttr('target', ($event.target as HTMLInputElement).checked ? '_blank' : null)" />
                   {{ t('design.newTab') }}
                 </label>
-                <div v-if="sel.isButton" class="dz-field">
-                  <span>{{ t('design.icon') }}</span>
-                  <div class="dz-icon">
-                    <button type="button" class="dz-icon__pick" @click="iconOpen = true">
-                      <iconify-icon v-if="sel.icon" :icon="sel.icon" width="20"></iconify-icon>
-                      <iconify-icon v-else icon="lucide:plus" width="18"></iconify-icon>
-                      <span>{{ sel.icon || t('design.iconChoose') }}</span>
-                    </button>
-                    <button v-if="sel.icon" type="button" class="btn-icon" :title="t('design.iconRemove')" @click="setButtonIcon('')">
-                      <iconify-icon icon="lucide:x" width="16"></iconify-icon>
-                    </button>
-                  </div>
-                  <div v-if="sel.icon" class="dz-seg dz-seg--full">
-                    <button type="button" :class="{ 'is-on': !sel.iconAfter }" @click="setButtonIcon(sel.icon, false)">{{ t('design.iconBefore') }}</button>
-                    <button type="button" :class="{ 'is-on': sel.iconAfter }" @click="setButtonIcon(sel.icon, true)">{{ t('design.iconAfter') }}</button>
-                  </div>
-                </div>
-                <div v-if="sel.isButton" class="dz-field">
-                  <span>{{ t('design.buttonStyle') }}</span>
-                  <div class="dz-seg dz-seg--full">
-                    <button type="button" :class="{ 'is-on': !sel.ghost }" @click="setButtonStyle(false)">{{ t('design.primary') }}</button>
-                    <button type="button" :class="{ 'is-on': sel.ghost }" @click="setButtonStyle(true)">{{ t('design.ghost') }}</button>
-                  </div>
-                </div>
               </div>
               <div v-if="sel.isItem" class="dz-group">
                 <p class="dz-hint">{{ device === 'mobile' ? t('design.gridHintMobile') : t('design.gridHint') }}</p>

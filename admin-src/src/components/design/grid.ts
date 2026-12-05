@@ -303,6 +303,32 @@ export function attachGrid(editor: Editor, onChange: () => void) {
   box.addEventListener('pointerup', () => end(true))
   box.addEventListener('pointercancel', () => end(false))
 
+  const onToolbarDown = (e: PointerEvent) => {
+    const tb = (e.target as Element | null)?.closest?.('.pz-tb-move') as HTMLElement | null
+    const c = selectedItem()
+    const el = c?.getEl()
+    if (!tb || !c || !el || e.button !== 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    tb.setPointerCapture(e.pointerId)
+    const o = offset()
+    begin('move', c, el, e.clientX - o.fx, e.clientY - o.fy)
+    const move = (ev: PointerEvent) => {
+      const p = offset()
+      update(ev.clientX - p.fx, ev.clientY - p.fy)
+    }
+    const stop = (ev: PointerEvent) => {
+      tb.removeEventListener('pointermove', move)
+      tb.removeEventListener('pointerup', stop)
+      tb.removeEventListener('pointercancel', stop)
+      end(ev.type === 'pointerup')
+    }
+    tb.addEventListener('pointermove', move)
+    tb.addEventListener('pointerup', stop)
+    tb.addEventListener('pointercancel', stop)
+  }
+  document.addEventListener('pointerdown', onToolbarDown, true)
+
   let frameDoc: Document | null = null
   const itemAt = (target: Element | null): Component | undefined => {
     const el = target?.closest?.('.pz-section > *')
@@ -358,6 +384,7 @@ export function attachGrid(editor: Editor, onChange: () => void) {
   return {
     destroy() {
       cancelAnimationFrame(raf)
+      document.removeEventListener('pointerdown', onToolbarDown, true)
       layer.remove()
       if (frameDoc) {
         frameDoc.removeEventListener('pointerdown', onDown, true)

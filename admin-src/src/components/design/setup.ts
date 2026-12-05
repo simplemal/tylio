@@ -102,6 +102,8 @@ function watchChildren(c: Component, extra: Record<string, boolean> = {}) {
   c.listenTo(c.components(), 'add reset', () => lockChildren(c, extra))
 }
 
+const toolIcon = (icon: string) => `<iconify-icon icon="${icon}" width="15" height="15"></iconify-icon>`
+
 function registerTypes(editor: Editor, t: T) {
   const dc = editor.Components
   dc.addType('pz-section', {
@@ -119,7 +121,15 @@ function registerTypes(editor: Editor, t: T) {
   dc.addType('pz-image', {
     isComponent: (el: HTMLElement) => el.tagName === 'DIV' && el.classList?.contains('pz-image'),
     model: {
-      defaults: { name: t('design.types.image'), droppable: false },
+      defaults: {
+        name: t('design.types.image'),
+        droppable: false,
+        toolbar: [
+          { label: toolIcon('lucide:move'), command: () => undefined, attributes: { class: 'pz-tb-move', title: t('design.tbMove') } },
+          { label: toolIcon('lucide:replace'), command: (ed: Editor) => ed.getSelected() && ed.trigger('pz:pick-image', ed.getSelected()), attributes: { title: t('design.tbReplace') } },
+          { label: toolIcon('lucide:trash-2'), command: 'tlb-delete', attributes: { title: t('common.delete') } },
+        ],
+      },
       init(this: Component) {
         watchChildren(this, { editable: false })
       },
@@ -165,6 +175,7 @@ function styleSectors(t: T) {
         {
           extend: 'font-family',
           label: t('design.style.font'),
+          default: '',
           options: [
             opt('', 'design.style.fontSite'),
             opt('var(--font-heading)', 'design.style.fontHeading'),
@@ -203,8 +214,8 @@ function styleSectors(t: T) {
           property: 'text-transform',
           type: 'select',
           label: t('design.style.case'),
-          default: 'none',
-          options: [opt('none', 'design.style.caseNone'), opt('uppercase', 'design.style.caseUpper'), opt('lowercase', 'design.style.caseLower')],
+          default: '',
+          options: [opt('', 'design.style.auto'), opt('none', 'design.style.caseNone'), opt('uppercase', 'design.style.caseUpper'), opt('lowercase', 'design.style.caseLower')],
         },
       ],
     },
@@ -213,7 +224,7 @@ function styleSectors(t: T) {
       name: t('design.style.background'),
       open: false,
       properties: [
-        { extend: 'background-color', label: t('design.style.bgColor') },
+        { extend: 'background-color', label: t('design.style.bgColor'), default: '' },
         { extend: 'background', label: t('design.style.bgImage') },
       ],
     },
@@ -255,7 +266,21 @@ function styleSectors(t: T) {
       open: false,
       properties: [
         { extend: 'border-radius', label: t('design.style.radius') },
-        { extend: 'border', label: t('design.style.border') },
+        {
+          extend: 'border',
+          label: t('design.style.border'),
+          properties: [
+            { extend: 'border-width', id: 'border-width-sub', default: '' },
+            {
+              property: 'border-style',
+              id: 'border-style-sub',
+              type: 'select',
+              default: '',
+              options: [opt('', 'design.style.auto'), opt('none', 'design.style.borderNone'), opt('solid', 'design.style.borderSolid'), opt('dashed', 'design.style.borderDashed'), opt('dotted', 'design.style.borderDotted')],
+            },
+            { extend: 'border-color', id: 'border-color-sub', default: '' },
+          ],
+        },
         { extend: 'box-shadow', label: t('design.style.shadow') },
       ],
     },
@@ -266,6 +291,52 @@ function styleSectors(t: T) {
       properties: [{ property: 'opacity', type: 'slider', label: t('design.style.opacity'), default: '1', min: 0, max: 1, step: 0.01 }],
     },
   ]
+}
+
+function editorMessages(t: T) {
+  const g = (k: string) => t(`design.gjs.${k}`)
+  const sides = (p: string) => ({ [`${p}-top-sub`]: g('top'), [`${p}-right-sub`]: g('right'), [`${p}-bottom-sub`]: g('bottom'), [`${p}-left-sub`]: g('left') })
+  const repeat = { repeat: g('repeat'), 'repeat-x': g('repeatX'), 'repeat-y': g('repeatY'), 'no-repeat': g('noRepeat') }
+  const attach = { scroll: g('scroll'), fixed: g('fixed'), local: g('local') }
+  const size = { auto: g('auto'), cover: g('cover'), contain: g('contain') }
+  return {
+    styleManager: {
+      empty: t('design.selectHint'),
+      layer: g('layer'),
+      fileButton: g('images'),
+      properties: {
+        ...sides('padding'),
+        ...sides('margin'),
+        'border-top-left-radius-sub': g('topLeft'),
+        'border-top-right-radius-sub': g('topRight'),
+        'border-bottom-right-radius-sub': g('bottomRight'),
+        'border-bottom-left-radius-sub': g('bottomLeft'),
+        'border-width-sub': g('width'),
+        'border-style-sub': g('style'),
+        'border-color-sub': g('color'),
+        'box-shadow-h': 'X',
+        'box-shadow-v': 'Y',
+        'box-shadow-blur': g('blur'),
+        'box-shadow-spread': g('spread'),
+        'box-shadow-color': g('color'),
+        'box-shadow-type': g('type'),
+        'background-image-sub': g('image'),
+        'background-repeat-sub': g('repeatLabel'),
+        'background-position-sub': g('position'),
+        'background-attachment-sub': g('attachment'),
+        'background-size-sub': g('size'),
+      },
+      options: {
+        'box-shadow-type': { '': g('outside'), inset: g('inside') },
+        'background-repeat-sub': repeat,
+        'background-repeat': repeat,
+        'background-attachment-sub': attach,
+        'background-attachment': attach,
+        'background-size-sub': size,
+        'background-size': size,
+      },
+    },
+  }
 }
 
 const EDITOR_CANVAS_CSS = `
@@ -290,6 +361,7 @@ export function createDesignEditor({ t, mounts, project, html, css }: DesignInit
     width: 'auto',
     storageManager: false,
     fromElement: false,
+    i18n: { locale: 'tylio', localeFallback: 'en', detectLocale: false, messagesAdd: { tylio: editorMessages(t) } },
     avoidInlineStyle: true,
     protectedCss: '',
     canvasCss: EDITOR_CANVAS_CSS,
