@@ -41,10 +41,7 @@ async function create() {
   if (!title || busy.value) return
   busy.value = true
   try {
-    const content: PageBlock[] = [
-      { id: Math.random().toString(16).slice(2, 14), type: 'heading', level: 1, text: title },
-      { id: Math.random().toString(16).slice(2, 14), type: 'text', doc: { type: 'doc', content: [{ type: 'paragraph' }] } },
-    ]
+    const content: PageBlock[] = []
     const data: PageData = { title, slug: uniqueSlug(slugify(title)), description: '', image: '', content }
     const { block } = await api.createBlock('page', data as Record<string, unknown>)
     await load()

@@ -6,6 +6,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.12.0 — 2026-12-05
+
+### Changed — l'editor visuale è l'editor delle pagine
+
+- Aprendo una pagina (dall'elenco o da un link interno) si entra direttamente nell'editor visuale. Le nuove pagine nascono visuali.
+- Le pagine fatte con i blocchi vengono convertite in automatico la prima volta che si aprono: titoli, testi, immagini, gallerie, immagine e testo, colonne, pulsanti, citazioni, codice, video, separatori, gruppi e sfondi diventano elementi della griglia. La conversione diventa definitiva solo premendo Salva.
+- Entrando nell'editor, o senza nulla selezionato, il pannello mostra le informazioni della pagina (titolo, indirizzo, descrizione, immagine). Esc o un clic fuori dalle sezioni tolgono la selezione.
+- Il vecchio editor a blocchi resta raggiungibile solo da `/admin/pages/:id/blocks`.
+
+### Files
+
+- `tylio/admin-src/src/components/design/convert.ts` (nuovo), `tylio/admin-src/src/views/{DesignPage,Pages}.vue`, `tylio/admin-src/src/router.ts`
+
+
 ## v0.11.1 — 2026-12-05
 
 ### Fixed — editor visuale

@@ -28,6 +28,7 @@ import {
   type SiteStyles,
 } from '../components/design/setup'
 import { attachGrid, clearPlacement, placeNew } from '../components/design/grid'
+import { blocksToVisual } from '../components/design/convert'
 
 const { t } = useI18n()
 const { confirm } = useConfirm()
@@ -46,7 +47,7 @@ const tabs: { id: Tab; icon: string }[] = [
 
 const page = ref<PageBlockRow | null>(null)
 const savedMeta = ref('')
-const tab = ref<Tab>('add')
+const tab = ref<Tab>('page')
 const device = ref<'desktop' | 'mobile'>('desktop')
 const changes = ref(0)
 const saving = ref(false)
@@ -143,12 +144,13 @@ async function init() {
   if (!page.value || !canvasEl.value || !stylesEl.value || !traitsEl.value || !layersEl.value || !selectorsEl.value) return
   const d = data.value
   const visual = (d.content ?? []).find((b) => b.type === 'visual')
+  const converted = !visual && !d.design?.project ? blocksToVisual(d.content ?? []) : null
   const ed = createDesignEditor({
     t,
     mounts: { canvas: canvasEl.value, styles: stylesEl.value, traits: traitsEl.value, layers: layersEl.value, selectors: selectorsEl.value },
     project: d.design?.project,
-    html: visual?.html ?? starter(),
-    css: visual?.css ?? '',
+    html: visual?.html ?? converted?.html ?? starter(),
+    css: visual?.css ?? converted?.css ?? '',
   })
   editor.value = ed
   const sitePromise = loadSiteStyles(`/api/preview?only=${page.value.id}&view=page&t=${Date.now()}`).catch(() => null)
@@ -163,8 +165,9 @@ async function init() {
     grid = attachGrid(ed, bump)
     setTimeout(() => {
       ed.UndoManager.clear()
-      changes.value = 0
+      changes.value = converted ? 1 : 0
       ed.on('update', () => changes.value++)
+      if (converted) fitImageRatios(ed)
     }, 300)
     ed.on('component:add', (c: Component) => {
       if (!autoPlace || !isGridItem(c)) return
@@ -174,11 +177,19 @@ async function init() {
       })
     })
   })
+  ed.Keymaps.add('pz:deselect', 'esc', () => {
+    if (!ed.getEditing()) ed.selectRemove(ed.getSelectedAll())
+  })
   ed.on('component:selected component:deselected', () => {
+    if (ed.getSelected()?.is('wrapper')) {
+      ed.selectRemove(ed.getSelectedAll())
+      return
+    }
     syncSoon()
     selected.value = ed.getSelected() ?? null
     selVersion.value++
     if (selected.value && (tab.value === 'add' || tab.value === 'page')) tab.value = 'style'
+    if (!selected.value && (tab.value === 'style' || tab.value === 'settings')) tab.value = 'page'
   })
   ed.on('component:update component:styleUpdate pz:placement', () => {
     selVersion.value++
@@ -198,6 +209,21 @@ async function init() {
     blockDrag = p
   })
   for (const b of blocks.value) ed.Blocks.add(b.id, { label: b.label, content: b.content })
+}
+
+function fitImageRatios(ed: Editor) {
+  const walk = (c: Component) => {
+    if (hasClass(c, 'pz-image') && !styleOf(c, '--pz-ar')) {
+      const src = String(c.components().at(0)?.get('src') ?? '')
+      if (src && !src.startsWith('data:')) {
+        const img = new Image()
+        img.onload = () => img.naturalWidth && img.naturalHeight && setStyle(c, { '--pz-ar': `${img.naturalWidth} / ${img.naturalHeight}` })
+        img.src = src
+      }
+    }
+    c.components().forEach(walk)
+  }
+  ed.getWrapper()?.components().forEach(walk)
 }
 
 function syncSoon() {
@@ -445,7 +471,7 @@ const placeholder = PLACEHOLDER_IMG
 <template>
   <div class="dz">
     <header class="dz-top">
-      <button class="btn-icon" :aria-label="t('pageEditor.back')" @click="router.push(page ? `/pages/${page.id}` : '/pages')">
+      <button class="btn-icon" :aria-label="t('pageEditor.back')" @click="router.push('/pages')">
         <iconify-icon icon="lucide:arrow-left" width="18"></iconify-icon>
       </button>
       <div class="dz-top__title">
