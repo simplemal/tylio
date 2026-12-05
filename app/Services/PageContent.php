@@ -17,11 +17,23 @@ final class PageContent
     public function render(mixed $content): string
     {
         if (!is_array($content)) return '';
+        $visual = self::visualBlock($content);
+        if ($visual !== null) return (new VisualContent($this->renderer))->render($visual['html'] ?? '', $visual['css'] ?? '');
         $out = '';
         foreach ($content as $block) {
             if (is_array($block)) $out .= $this->block($block);
         }
         return $out === '' ? '' : '<div class="pg">' . $out . '</div>';
+    }
+
+    /** @return array<string,mixed>|null */
+    public static function visualBlock(mixed $content): ?array
+    {
+        if (!is_array($content)) return null;
+        foreach ($content as $block) {
+            if (is_array($block) && ($block['type'] ?? '') === 'visual') return $block;
+        }
+        return null;
     }
 
     /**

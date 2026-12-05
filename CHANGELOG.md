@@ -6,6 +6,27 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.11.0 — 2026-12-05
+
+### Added — editor visuale delle pagine
+
+- **Editor visuale** a tutto schermo (pulsante "Editor visuale" nella pagina, indirizzo `/admin/pages/:id/design`, basato su GrapesJS 0.23.9, BSD-3): pagina intera a sinistra, ispettore a destra con le schede Aggiungi, Stile, Opzioni, Livelli e Pagina.
+- Ogni elemento riceve in automatico una classe propria (`c-xxxxxx`) e il suo stile finisce in un foglio dedicato alla pagina. Nel canvas lo stile del sito è caricato come livello `@layer site`, quindi la pagina eredita caratteri e colori del tema e le regole dell'editor vincono sempre.
+- **Griglia stile Squarespace**: ogni sezione è una griglia di 24 colonne (8 su mobile); gli elementi si spostano trascinandoli e si ridimensionano con le maniglie, con aggancio alla griglia. Posizioni separate per desktop e mobile; su mobile, senza posizione propria, gli elementi si impilano.
+- Immagini dalla libreria media (anche come sfondo), import di HTML con `<style>`, impostazioni della pagina (titolo, indirizzo, SEO) dentro l'editor.
+- **Icone nei pulsanti**: in Opzioni si sceglie un'icona (stesso selettore di tylio, set lucide e simple-icons) e la si mette prima o dopo il testo.
+- In Opzioni, per ogni elemento: **Ancora** (per collegarsi a quel punto con `#nome`) e **Testo al passaggio del mouse**.
+- L'ispettore Stile mostra i valori reali dell'elemento selezionato (dimensione, peso, colore, allineamento…) come segnaposto, aggiornati a ogni selezione, modifica e cambio dispositivo.
+- Nuovo tipo di contenuto `visual`: HTML ripulito con una lista di tag e attributi ammessi (richiede l'estensione PHP `dom`, presente quasi ovunque) e CSS isolato sotto `#pz`, senza `@import`, `@font-face` o URL non sicuri. Delle icone passano solo `<iconify-icon>` con nomi `lucide:` o `simple-icons:` validi. Le pagine visuali occupano tutta la larghezza e non mostrano il link "torna".
+
+### Files
+
+- `tylio/app/Services/{VisualContent,PageContent}.php`, `tylio/app/Templates/{public.css,blocks/page.php}`, `tylio/tests/Unit/PageTest.php`
+- `tylio/admin-src/src/views/DesignPage.vue`, `tylio/admin-src/src/components/design/{setup,grid,css}.ts`, `tylio/admin-src/src/{router.ts,App.vue,types.ts}`, `tylio/admin-src/src/views/EditPage.vue`, `tylio/admin-src/src/locales/{it,en}.json`, `tylio/admin-src/package.json`
+- `tylio-platform/src/Templates/public.css`
+- `tylio-theme-sections/{skin.css,blocks/page.php}` (tema Sezioni v1.2.9)
+
+
 ## v0.10.0 — 2026-12-05
 
 ### Added — più controllo sull'impaginato delle pagine

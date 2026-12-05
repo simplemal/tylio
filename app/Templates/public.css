@@ -1435,3 +1435,27 @@ a{color:inherit;text-decoration:none}
   .m-tile, .m-link, .m-link__title, .m-app, .m-social__a, .m-cta, .m-form button, .m-stats__item, .m-badge--copy {transition:none}
   .m-tile{opacity:1;transform:none}
 }
+
+.m-tile--page:has(.m-page--visual){padding:0}
+.m-page--visual{display:block}
+.m-page--visual .pz,.pp--visual .pz{width:100vw;margin-inline:calc(50% - 50vw)}
+body:has(.pz){overflow-x:clip}
+.pz{--pz-cols:24;--pz-row:24px;--pz-gap:12px;--pz-max:1200px;--pz-pad:max(5vw,calc((100% - var(--pz-max))/2));position:relative;color:var(--text);font-family:var(--font-body,inherit)}
+.pz .pz-section{position:relative;display:grid;grid-template-columns:repeat(var(--pz-cols),minmax(0,1fr));grid-auto-rows:minmax(var(--pz-row),auto);gap:var(--pz-gap);padding:64px var(--pz-pad);background-size:cover;background-position:center}
+.pz :where(.pz-section)>*{grid-column:1/-1;min-width:0;margin:0}
+.pz :where(h1,h2,h3,h4,h5,h6){font-family:var(--font-heading,inherit);color:var(--text);line-height:1.12;letter-spacing:-.015em;margin:0 0 .5em}
+.pz :where(p,ul,ol){margin:0 0 1em}
+.pz :where(p,li){color:var(--text-muted,inherit)}
+.pz :where(a:not(.pz-btn)){color:inherit;text-underline-offset:3px}
+.pz .pz-image{position:relative;overflow:hidden;aspect-ratio:var(--pz-ar,4/3)}
+.pz .pz-image>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:var(--pz-fit,cover);object-position:var(--pz-pos,center);border:0;border-radius:0;display:block}
+.pz .pz-text>:first-child{margin-top:0}
+.pz .pz-text>:last-child{margin-bottom:0}
+.pz .pz-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:999px;font-weight:600;font-size:15px;line-height:1.2;text-decoration:none;background:var(--accent);color:var(--accent-fg,#fff);border:1px solid var(--accent);justify-self:start;align-self:center}
+.pz .pz-btn iconify-icon{display:inline-block;width:1.15em;height:1.15em;font-size:1.15em;flex-shrink:0}
+.pz .pz-btn--ghost{background:transparent;color:var(--text);border-color:color-mix(in srgb,var(--text) 25%,transparent)}
+.pz .pz-shape{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:16px}
+.pz .pz-line{border:0;border-top:1px solid color-mix(in srgb,var(--text) 18%,transparent);align-self:center;height:0}
+.pz .pz-embed{position:relative;aspect-ratio:16/9}
+.pz .pz-embed>iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media (max-width:767px){.pz{--pz-cols:8;--pz-gap:10px}.pz .pz-section{padding:44px 20px}}

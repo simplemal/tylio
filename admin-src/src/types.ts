@@ -811,6 +811,7 @@ export type PageBlockKind =
   | 'separator'
   | 'spacer'
   | 'group'
+  | 'visual'
 
 export interface PageBlock {
   id: string
@@ -835,6 +836,8 @@ export interface PageBlock {
   size?: 's' | 'm' | 'l' | 'xl'
   frame?: boolean
   blocks?: PageBlock[]
+  html?: string
+  css?: string
 }
 
 export interface PageData {
@@ -843,4 +846,5 @@ export interface PageData {
   description?: string
   image?: string
   content?: PageBlock[]
+  design?: { project: Record<string, unknown> }
 }

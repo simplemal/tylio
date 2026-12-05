@@ -45,6 +45,7 @@ const content = computed<PageBlock[]>({
     if (page.value) (page.value.data as PageData).content = v
   },
 })
+const isVisual = computed(() => content.value.some((b) => b.type === 'visual'))
 const isDirty = computed(() => !!page.value && JSON.stringify(page.value) !== savedSnapshot.value)
 const slugProblem = computed(() => (page.value ? slugError(data.value.slug ?? '', page.value.id) : ''))
 const linkedName = computed(() => (page.value ? linkedBy.value[page.value.id] : undefined))
@@ -163,6 +164,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <a v-if="savedSlug && !slugError(savedSlug, page.id)" class="btn btn-ghost" :href="`/${savedSlug}`" target="_blank" rel="noopener">
           <iconify-icon icon="lucide:external-link" width="18"></iconify-icon>{{ t('pageEditor.open') }}
         </a>
+        <button class="btn btn-ghost" @click="router.push(`/pages/${page.id}/design`)">
+          <iconify-icon icon="lucide:layout-template" width="18"></iconify-icon>{{ t('design.open') }}
+        </button>
         <button class="btn btn-danger" @click="remove">
           <iconify-icon icon="lucide:trash-2" width="18"></iconify-icon>{{ t('pages.delete') }}
         </button>
@@ -219,7 +223,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
         </section>
 
-        <PageBlockList v-model="content" />
+        <section v-if="isVisual" class="tile flex flex-wrap items-center gap-3">
+          <iconify-icon icon="lucide:layout-template" width="22"></iconify-icon>
+          <p class="text-sm text-ink-200 flex-1">{{ t('design.visualNotice') }}</p>
+          <button class="btn btn-primary" @click="router.push(`/pages/${page.id}/design`)">{{ t('design.open') }}</button>
+        </section>
+        <PageBlockList v-else v-model="content" />
       </div>
 
       <aside class="tile xl:sticky xl:top-6">

@@ -5,11 +5,11 @@ import AppShell from './components/AppShell.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 
 const route = useRoute()
-const isLogin = computed(() => route.name === 'login')
+const isBare = computed(() => route.name === 'login' || route.meta.bare === true)
 </script>
 
 <template>
-  <component :is="isLogin ? 'div' : AppShell">
+  <component :is="isBare ? 'div' : AppShell">
     <router-view />
   </component>
   <ConfirmDialog />

@@ -120,6 +120,54 @@ final class PageTest extends TestCase
         $this->assertSame(1, substr_count($html, 'pg-b--group'));
     }
 
+    public function test_visual_page_is_sanitized_and_scoped(): void
+    {
+        [$renderer] = $this->renderer();
+        $html = (new PageContent($renderer))->render([
+            ['type' => 'heading', 'text' => 'Ignored'],
+            ['type' => 'visual', 'html' => '<section class="pz-section c-a" onclick="x()"><div class="pz-text"><h1>Hi</h1><script>alert(1)</script><p>Ok <a href="javascript:alert(1)">bad</a> <a href="https://x.test" target="_blank">good</a></p></div><div class="pz-image"><img src="/uploads/a.png" alt="A" onerror="x()"></div><img src="javascript:x"><iframe src="https://evil.test/x"></iframe><iframe src="https://www.youtube-nocookie.com/embed/abc"></iframe><svg><script>x</script></svg><custom-tag>kept</custom-tag><div id="pz">dup</div></section>',
+             'css' => 'body{background:red} .c-a{color:red;background:url(javascript:x);grid-column:1 / 3} .c-b,h2:hover{padding:4px} @media (min-width: 768px){.c-a{grid-row:2 / 4}} @import url(x.css); @font-face{font-family:x} .x{content:"</style><script>"} .y{background:url(/uploads/a.png)} @keyframes fade{from{opacity:0}to{opacity:1}}'],
+        ]);
+        $this->assertStringStartsWith('<style data-pz>', $html);
+        $this->assertStringNotContainsString('Ignored', $html);
+        $this->assertStringContainsString('<div id="pz" class="pz"><section class="pz-section c-a">', $html);
+        $this->assertStringContainsString('<h1>Hi</h1>', $html);
+        $this->assertStringNotContainsString('onclick', $html);
+        $this->assertStringNotContainsString('onerror', $html);
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('javascript', $html);
+        $this->assertStringNotContainsString('evil.test', $html);
+        $this->assertStringNotContainsString('<svg', $html);
+        $this->assertStringContainsString('<a>bad</a>', $html);
+        $this->assertStringContainsString('<a href="https://x.test" target="_blank" rel="noopener noreferrer">good</a>', $html);
+        $this->assertStringContainsString('<img src="/uploads/a.png" alt="A">', $html);
+        $this->assertStringContainsString('<iframe src="https://www.youtube-nocookie.com/embed/abc"></iframe>', $html);
+        $this->assertStringContainsString('kept', $html);
+        $this->assertSame(1, substr_count($html, 'id="pz"'));
+        $this->assertStringContainsString('#pz{background:red}', $html);
+        $this->assertStringContainsString('#pz .c-a{color:red;grid-column:1 / 3}', $html);
+        $this->assertStringContainsString('#pz .c-b,#pz h2:hover{padding:4px}', $html);
+        $this->assertStringContainsString('@media (min-width: 768px){#pz .c-a{grid-row:2 / 4}}', $html);
+        $this->assertStringContainsString('#pz .y{background:url(/uploads/a.png)}', $html);
+        $this->assertStringContainsString('@keyframes fade{from{opacity:0}to{opacity:1}}', $html);
+        $this->assertStringNotContainsString('@import', $html);
+        $this->assertStringNotContainsString('font-face', $html);
+        $this->assertSame(1, substr_count($html, '</style>'));
+        $this->assertSame('', (new PageContent($renderer))->render([['type' => 'visual', 'html' => '<script>x</script>', 'css' => '.a{color:red}']]));
+    }
+
+    public function test_visual_button_icons_are_restricted(): void
+    {
+        [$renderer] = $this->renderer();
+        $html = (new PageContent($renderer))->render([
+            ['type' => 'visual', 'html' => '<a class="pz-btn" href="/x"><iconify-icon icon="lucide:download" onload="x()"><b>no</b></iconify-icon>Go<iconify-icon icon="evil:x"></iconify-icon><iconify-icon icon="lucide:a\"b"></iconify-icon></a>', 'css' => ''],
+        ]);
+        $this->assertStringContainsString('<a class="pz-btn" href="/x"><iconify-icon icon="lucide:download"></iconify-icon>Go</a>', $html);
+        $this->assertStringNotContainsString('onload', $html);
+        $this->assertStringNotContainsString('evil', $html);
+        $this->assertSame(1, substr_count($html, '<iconify-icon'));
+    }
+
     public function test_unlinked_page_renders_with_noindex(): void
     {
         [$renderer, $method, $root] = $this->renderer();

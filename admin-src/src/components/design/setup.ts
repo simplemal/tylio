@@ -1,0 +1,417 @@
+import grapesjs, { type Component, type Editor, type Selector } from 'grapesjs'
+import { parseCss } from './css'
+
+export const ICONIFY_SCRIPT = 'https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js'
+export const DESKTOP_MEDIA = '(min-width: 768px)'
+export const MOBILE_MEDIA = '(max-width: 767px)'
+export const PLACEHOLDER_IMG =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'%3E%3Crect width='4' height='3' fill='%23888' fill-opacity='.18'/%3E%3C/svg%3E"
+
+type T = (key: string) => string
+
+export interface DesignMounts {
+  canvas: HTMLElement
+  styles: HTMLElement
+  traits: HTMLElement
+  layers: HTMLElement
+  selectors: HTMLElement
+}
+
+export interface DesignBlock {
+  id: string
+  icon: string
+  label: string
+  content: string
+  section?: boolean
+}
+
+export function designBlocks(t: T): DesignBlock[] {
+  return [
+    { id: 'section', icon: 'lucide:rows-3', label: t('design.blocks.section'), section: true, content: '<section class="pz-section"></section>' },
+    {
+      id: 'hero',
+      icon: 'lucide:panel-top',
+      label: t('design.blocks.hero'),
+      section: true,
+      content: `<section class="pz-section"><div class="pz-text"><h1>${t('design.blocks.heroTitle')}</h1><p>${t('design.blocks.heroText')}</p></div><a class="pz-btn" href="#">${t('design.blocks.button')}</a></section>`,
+    },
+    { id: 'heading', icon: 'lucide:heading', label: t('design.blocks.heading'), content: `<div class="pz-text"><h2>${t('design.blocks.headingText')}</h2></div>` },
+    { id: 'text', icon: 'lucide:text', label: t('design.blocks.text'), content: `<div class="pz-text"><p>${t('design.blocks.paragraph')}</p></div>` },
+    { id: 'image', icon: 'lucide:image', label: t('design.blocks.image'), content: `<div class="pz-image"><img src="${PLACEHOLDER_IMG}" alt=""></div>` },
+    { id: 'button', icon: 'lucide:mouse-pointer-click', label: t('design.blocks.button'), content: `<a class="pz-btn" href="#">${t('design.blocks.button')}</a>` },
+    { id: 'ghost', icon: 'lucide:square-dashed-mouse-pointer', label: t('design.blocks.ghostButton'), content: `<a class="pz-btn pz-btn--ghost" href="#">${t('design.blocks.button')}</a>` },
+    { id: 'shape', icon: 'lucide:square', label: t('design.blocks.shape'), content: '<div class="pz-shape"></div>' },
+    { id: 'line', icon: 'lucide:minus', label: t('design.blocks.line'), content: '<hr class="pz-line">' },
+  ]
+}
+
+const uid = () => 'c-' + Math.random().toString(36).slice(2, 8)
+
+export const hasClass = (c: Component | undefined | null, name: string) => !!c && c.getClasses().includes(name)
+export const isSection = (c: Component | undefined | null) => hasClass(c, 'pz-section')
+export const isGridItem = (c: Component | undefined | null) => !!c && isSection(c.parent())
+export const ownClass = (c: Component) => c.getClasses().find((n: string) => n.startsWith('c-'))
+
+export function ensureClass(editor: Editor, c: Component | undefined | null): string | undefined {
+  if (!c || c.is('wrapper') || c.is('textnode') || c.get('selectable') === false) return undefined
+  const existing = ownClass(c)
+  if (existing) return existing
+  const name = uid()
+  c.addClass(name)
+  editor.Selectors.get(name)?.set({ private: false })
+  return name
+}
+
+function rekey(editor: Editor, c: Component) {
+  const old = ownClass(c)
+  if (old) {
+    const name = uid()
+    c.removeClass(old)
+    c.addClass(name)
+    for (const rule of editor.Css.getRules(`.${old}`)) {
+      const atRuleType = rule.get('atRuleType') || ''
+      const atRuleParams = rule.get('mediaText') || ''
+      const state = rule.get('state') || ''
+      editor.Css.setRule(`.${name}${state ? ':' + state : ''}`, { ...rule.getStyle() }, { atRuleType, atRuleParams })
+    }
+  }
+  c.components().forEach((child: Component) => rekey(editor, child))
+}
+
+const LOCKED = {
+  selectable: false,
+  hoverable: false,
+  draggable: false,
+  droppable: false,
+  layerable: false,
+  copyable: false,
+  removable: false,
+  highlightable: false,
+  badgable: false,
+}
+
+function lockChildren(c: Component, extra: Record<string, boolean> = {}) {
+  c.components().forEach((child: Component) => {
+    child.set({ ...LOCKED, ...extra })
+    lockChildren(child, extra)
+  })
+}
+
+function watchChildren(c: Component, extra: Record<string, boolean> = {}) {
+  lockChildren(c, extra)
+  c.listenTo(c.components(), 'add reset', () => lockChildren(c, extra))
+}
+
+function registerTypes(editor: Editor, t: T) {
+  const dc = editor.Components
+  dc.addType('pz-section', {
+    isComponent: (el: HTMLElement) => el.tagName === 'SECTION' && el.classList?.contains('pz-section'),
+    model: { defaults: { name: t('design.types.section'), tagName: 'section', draggable: 'body', droppable: true } },
+  })
+  dc.addType('pz-shape', {
+    isComponent: (el: HTMLElement) => el.tagName === 'DIV' && el.classList?.contains('pz-shape'),
+    model: { defaults: { name: t('design.types.shape'), droppable: false } },
+  })
+  dc.addType('pz-line', {
+    isComponent: (el: HTMLElement) => el.tagName === 'HR' && el.classList?.contains('pz-line'),
+    model: { defaults: { name: t('design.types.line'), tagName: 'hr', droppable: false } },
+  })
+  dc.addType('pz-image', {
+    isComponent: (el: HTMLElement) => el.tagName === 'DIV' && el.classList?.contains('pz-image'),
+    model: {
+      defaults: { name: t('design.types.image'), droppable: false },
+      init(this: Component) {
+        watchChildren(this, { editable: false })
+      },
+    },
+    view: {
+      events: {
+        dblclick(this: { model: Component }) {
+          editor.trigger('pz:pick-image', this.model)
+        },
+      } as never,
+    },
+  })
+  dc.addType('pz-text', {
+    extend: 'text',
+    isComponent: (el: HTMLElement) => el.tagName === 'DIV' && el.classList?.contains('pz-text'),
+    model: {
+      defaults: { name: t('design.types.text') },
+      init(this: Component) {
+        watchChildren(this)
+      },
+    },
+  })
+  dc.addType('pz-btn', {
+    extend: 'link',
+    isComponent: (el: HTMLElement) => el.tagName === 'A' && el.classList?.contains('pz-btn'),
+    model: {
+      defaults: { name: t('design.types.button'), droppable: false },
+      init(this: Component) {
+        watchChildren(this)
+      },
+    },
+  })
+}
+
+function styleSectors(t: T) {
+  const opt = (id: string, key: string) => ({ id, label: t(key) })
+  return [
+    {
+      id: 'type',
+      name: t('design.style.text'),
+      open: true,
+      properties: [
+        {
+          extend: 'font-family',
+          label: t('design.style.font'),
+          options: [
+            opt('', 'design.style.fontSite'),
+            opt('var(--font-heading)', 'design.style.fontHeading'),
+            opt('var(--font-body)', 'design.style.fontBody'),
+            opt('system-ui, sans-serif', 'design.style.fontSans'),
+            opt('Georgia, serif', 'design.style.fontSerif'),
+            opt('ui-monospace, monospace', 'design.style.fontMono'),
+          ],
+        },
+        { extend: 'font-size', label: t('design.style.size') },
+        {
+          extend: 'font-weight',
+          label: t('design.style.weight'),
+          default: '',
+          options: [
+            opt('', 'design.style.auto'),
+            opt('300', 'design.style.w300'),
+            opt('400', 'design.style.w400'),
+            opt('500', 'design.style.w500'),
+            opt('600', 'design.style.w600'),
+            opt('700', 'design.style.w700'),
+            opt('800', 'design.style.w800'),
+          ],
+        },
+        { extend: 'line-height', label: t('design.style.lineHeight') },
+        { extend: 'letter-spacing', label: t('design.style.letterSpacing') },
+        { extend: 'color', label: t('design.style.color') },
+        {
+          property: 'text-align',
+          type: 'select',
+          label: t('design.style.align'),
+          default: '',
+          options: [opt('', 'design.style.auto'), opt('left', 'design.style.left'), opt('center', 'design.style.middle'), opt('right', 'design.style.right'), opt('justify', 'design.style.justify')],
+        },
+        {
+          property: 'text-transform',
+          type: 'select',
+          label: t('design.style.case'),
+          default: 'none',
+          options: [opt('none', 'design.style.caseNone'), opt('uppercase', 'design.style.caseUpper'), opt('lowercase', 'design.style.caseLower')],
+        },
+      ],
+    },
+    {
+      id: 'background',
+      name: t('design.style.background'),
+      open: false,
+      properties: [
+        { extend: 'background-color', label: t('design.style.bgColor') },
+        { extend: 'background', label: t('design.style.bgImage') },
+      ],
+    },
+    {
+      id: 'box',
+      name: t('design.style.box'),
+      open: false,
+      properties: [
+        { extend: 'padding', label: t('design.style.padding') },
+        { extend: 'min-height', label: t('design.style.minHeight') },
+        { extend: 'max-width', label: t('design.style.maxWidth') },
+      ],
+    },
+    {
+      id: 'grid',
+      name: t('design.style.grid'),
+      open: false,
+      properties: [
+        {
+          property: 'align-self',
+          type: 'select',
+          label: t('design.style.alignSelf'),
+          default: '',
+          options: [opt('', 'design.style.auto'), opt('start', 'design.style.top'), opt('center', 'design.style.middle'), opt('end', 'design.style.bottom'), opt('stretch', 'design.style.fill')],
+        },
+        {
+          property: 'justify-self',
+          type: 'select',
+          label: t('design.style.justifySelf'),
+          default: '',
+          options: [opt('', 'design.style.auto'), opt('start', 'design.style.left'), opt('center', 'design.style.middle'), opt('end', 'design.style.right'), opt('stretch', 'design.style.fill')],
+        },
+        { property: 'z-index', type: 'number', label: t('design.style.layer'), default: '', min: -10, max: 100 },
+      ],
+    },
+    {
+      id: 'border',
+      name: t('design.style.borders'),
+      open: false,
+      properties: [
+        { extend: 'border-radius', label: t('design.style.radius') },
+        { extend: 'border', label: t('design.style.border') },
+        { extend: 'box-shadow', label: t('design.style.shadow') },
+      ],
+    },
+    {
+      id: 'effects',
+      name: t('design.style.effects'),
+      open: false,
+      properties: [{ property: 'opacity', type: 'slider', label: t('design.style.opacity'), default: '1', min: 0, max: 1, step: 0.01 }],
+    },
+  ]
+}
+
+const EDITOR_CANVAS_CSS = `
+.pz-section{outline:1px dashed rgba(127,127,127,.35);outline-offset:-1px}
+.pz-section:empty{min-height:240px}
+.pz-image img[src^="data:image/svg"]{object-fit:fill}
+a.pz-btn{cursor:default}
+`
+
+export interface DesignInit {
+  t: T
+  mounts: DesignMounts
+  project?: Record<string, unknown>
+  html?: string
+  css?: string
+}
+
+export function createDesignEditor({ t, mounts, project, html, css }: DesignInit): Editor {
+  const editor = grapesjs.init({
+    container: mounts.canvas,
+    height: '100%',
+    width: 'auto',
+    storageManager: false,
+    fromElement: false,
+    avoidInlineStyle: true,
+    protectedCss: '',
+    canvasCss: EDITOR_CANVAS_CSS,
+    parser: { parserCss: parseCss as never },
+    canvas: {
+      frameStyle: '* ::-webkit-scrollbar{width:10px} * ::-webkit-scrollbar-thumb{background:rgba(127,127,127,.35)}',
+      scripts: [ICONIFY_SCRIPT],
+    },
+    panels: { defaults: [] },
+    projectData: project ?? { pages: [{ component: html ?? '' }], styles: css ?? '' },
+    blockManager: { custom: true },
+    assetManager: { custom: true },
+    styleManager: { appendTo: mounts.styles, sectors: styleSectors(t) as never },
+    selectorManager: { appendTo: mounts.selectors, componentFirst: false },
+    traitManager: { appendTo: mounts.traits },
+    layerManager: { appendTo: mounts.layers },
+    deviceManager: {
+      devices: [
+        { id: 'desktop', name: t('design.desktop'), width: '' },
+        { id: 'mobile', name: t('design.mobile'), width: '390px', widthMedia: '767px' },
+      ],
+    },
+    richTextEditor: { actions: ['bold', 'italic', 'underline', 'strikethrough', 'link'] },
+    plugins: [(ed: Editor) => registerTypes(ed, t)],
+  })
+
+  const rte = editor.RichTextEditor
+  const block = (tag: string, label: string) =>
+    rte.add(`fmt-${tag}`, {
+      icon: `<b style="font:600 11px/1 system-ui">${label}</b>`,
+      attributes: { title: label },
+      result: (r: { exec: (cmd: string, val?: string) => void }) => r.exec('formatBlock', `<${tag}>`),
+    })
+  block('h1', 'H1')
+  block('h2', 'H2')
+  block('h3', 'H3')
+  block('p', 'P')
+  rte.add('list', {
+    icon: '<b style="font:600 13px/1 system-ui">•</b>',
+    attributes: { title: t('design.list') },
+    result: (r: { exec: (cmd: string, val?: string) => void }) => r.exec('insertUnorderedList'),
+  })
+
+  const hide = (s: Selector) => {
+    if (!s.getName().startsWith('c-')) s.set({ private: true })
+  }
+  editor.Selectors.getAll().forEach(hide)
+  editor.on('selector:add', hide)
+  editor.on('component:selected', (c: Component) => ensureClass(editor, c))
+  editor.on('component:clone', (c: Component) => rekey(editor, c))
+
+  return editor
+}
+
+export interface SiteStyles {
+  imports: string[]
+  inline: string[]
+  htmlAttrs: Record<string, string>
+  bodyAttrs: Record<string, string>
+}
+
+export async function loadSiteStyles(url: string): Promise<SiteStyles> {
+  const res = await fetch(url, { credentials: 'same-origin' })
+  const doc = new DOMParser().parseFromString(await res.text(), 'text/html')
+  const attrs = (el: Element) => Object.fromEntries(Array.from(el.attributes).map((a) => [a.name, a.value]))
+  const imports: string[] = []
+  const inline: string[] = []
+  doc.querySelectorAll('link[rel="stylesheet"], style').forEach((el) => {
+    if (el.tagName === 'LINK') {
+      const href = (el as HTMLLinkElement).getAttribute('href')
+      if (href) imports.push(new URL(href, window.location.href).href)
+    } else if (!el.hasAttribute('data-pz')) {
+      inline.push(el.textContent ?? '')
+    }
+  })
+  return { imports, inline, htmlAttrs: attrs(doc.documentElement), bodyAttrs: attrs(doc.body) }
+}
+
+export function applySiteStyles(doc: Document, site: SiteStyles) {
+  doc.querySelectorAll('style[data-pz-site]').forEach((el) => el.remove())
+  const add = (css: string) => {
+    const el = doc.createElement('style')
+    el.setAttribute('data-pz-site', '')
+    el.textContent = css
+    doc.head.prepend(el)
+    return el
+  }
+  const blocks: string[] = []
+  const imports: string[] = site.imports.map((href) => `@import url(${JSON.stringify(href)}) layer(site);`)
+  for (const css of site.inline) {
+    const body = css.replace(/@import\s+(url\()?\s*(['"]?)([^'")\s;]+)\2\s*\)?[^;]*;/g, (_m, _u, _q, href: string) => {
+      imports.push(`@import url(${JSON.stringify(new URL(href, window.location.href).href)}) layer(site);`)
+      return ''
+    })
+    blocks.push(`@layer site{${body}}`)
+  }
+  const ordered = [...imports.map((i) => i), `@layer site;`].reverse()
+  add(blocks.join('\n'))
+  for (const css of ordered) add(css)
+  for (const [k, v] of Object.entries(site.htmlAttrs)) doc.documentElement.setAttribute(k, v)
+  for (const [k, v] of Object.entries(site.bodyAttrs)) {
+    if (k === 'class') v.split(/\s+/).filter(Boolean).forEach((c) => (doc.body.classList.add(c), doc.documentElement.classList.add(c)))
+    else if (k !== 'id') doc.body.setAttribute(k, v)
+  }
+  doc.body.classList.add('pz')
+}
+
+export function syncComputedDefaults(editor: Editor, root: HTMLElement | null, autoLabel: string) {
+  const el = editor.getSelected()?.getEl()
+  const win = el?.ownerDocument.defaultView
+  if (!el || !win || !root) return
+  const cs = win.getComputedStyle(el)
+  root.querySelectorAll<HTMLElement>('.gjs-sm-property').forEach((prop) => {
+    const name = Array.from(prop.classList).find((c) => c.startsWith('gjs-sm-property__'))?.slice(17)
+    if (!name || prop.classList.contains('gjs-sm-composite') || prop.classList.contains('gjs-sm-stack')) return
+    const value = cs.getPropertyValue(name).trim()
+    const shown = name === 'font-family' ? value.split(',')[0].replace(/["']/g, '') : value
+    const input = prop.querySelector<HTMLInputElement>('input[type="text"]')
+    if (input) input.placeholder = shown
+    const empty = prop.querySelector<HTMLOptionElement>('select:not(.gjs-input-unit) option[value=""]')
+    if (empty) empty.textContent = shown ? `${autoLabel} (${shown})` : autoLabel
+    const swatch = prop.querySelector<HTMLElement>('.gjs-field-color-picker')
+    if (swatch && input && !input.value) swatch.style.backgroundColor = value
+  })
+}
