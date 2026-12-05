@@ -6,6 +6,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.10.0 — 2026-12-05
+
+### Added — più controllo sull'impaginato delle pagine
+
+- Nuovo blocco **Gruppo**: raccoglie altri blocchi (titolo, testo, pulsanti, colonne…) dentro un unico riquadro con sfondo, larghezza e allineamento comuni. Utile per riquadri di invito all'azione o sezioni evidenziate. Un gruppo non può contenere altri gruppi.
+- Blocco Immagine: **Dimensione** (Piccola, Media, Piena) per loghi e icone, e opzione **Cornice** per togliere bordo e angoli arrotondati alle immagini che hanno già un'ombra propria (es. screenshot di finestre). La Cornice si può togliere anche in Galleria e in Immagine e testo.
+
+### Changed
+
+- Nell'editor delle pagine i campi di testo partono più alti e si possono ridimensionare trascinando l'angolo in basso a destra.
+
+### Files
+
+- `tylio/app/Services/PageContent.php`, `tylio/app/Templates/public.css`, `tylio/tests/Unit/PageTest.php`
+- `tylio/admin-src/src/components/page/{PageBlockList,PageBlockEditor,RichText}.vue`, `tylio/admin-src/src/views/EditPage.vue`, `tylio/admin-src/src/types.ts`, `tylio/admin-src/src/locales/{it,en}.json`
+- `tylio-platform/src/Templates/public.css`
+- `tylio-theme-sections/skin.css`
+
+
 ## v0.9.1 — 2026-12-04
 
 ### Fixed
