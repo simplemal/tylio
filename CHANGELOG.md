@@ -6,6 +6,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.15.0 — 2026-12-06
+
+### Added — editor visuale
+
+- Valori fluidi dallo Stile: accanto a dimensione del testo, spazio interno, margine esterno, altezza minima, larghezza massima e angoli c'è il pulsante ↔. Si sceglie il valore a due larghezze di schermo (per esempio 24 px a 768 px e 263 px a 1100 px) e l'editor scrive la formula `clamp()`: in mezzo il valore cambia gradualmente, fuori resta fermo. Il campo mostra il chip "24→263px"; "Usa valore fisso" torna a un numero semplice. Si vede subito trascinando le maniglie di larghezza.
+
+### Changed
+
+- Lo spazio fra le colonne della griglia si stringe da 12 px fino a 4 px sotto i 1100 px di schermo, invece di restare fisso: sugli schermi desktop stretti le colonne non si schiacciano più. Su mobile resta invariato.
+
+### Files
+
+- `tylio/admin-src/src/components/design/fluid.ts` (nuovo), `tylio/admin-src/src/components/design/setup.ts`, `tylio/admin-src/src/views/DesignPage.vue`, `tylio/admin-src/src/locales/{it,en}.json`, `tylio/app/Templates/public.css`, `tylio/tests/Unit/PageTest.php`
+
 ## v0.14.2 — 2026-12-06
 
 ### Fixed — editor visuale

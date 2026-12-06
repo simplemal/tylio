@@ -1206,6 +1206,16 @@
     "pageAccent": "Page main color",
     "pageAccentSite": "The site's one",
     "pageAccentReset": "Back to the site color",
-    "pageAccentHelp": "Used by buttons, lines, text and tinted backgrounds on this page, instead of the theme's main color."
+    "pageAccentHelp": "Used by buttons, lines, text and tinted backgrounds on this page, instead of the theme's main color.",
+    "fluid": {
+      "button": "Fluid value: changes with the screen width",
+      "title": "{prop}: fluid value",
+      "help": "Pick the value at two screen widths: in between it changes gradually, outside it stays at the nearest value. Useful for margins, padding and text that should shrink on smaller screens.",
+      "at": "With screen at",
+      "screenPx": "px",
+      "now": "At the current screen ({w} px) it is {v} px.",
+      "invalid": "The second width must be larger than the first.",
+      "fixed": "Use a fixed value"
+    }
   }
 }

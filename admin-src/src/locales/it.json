@@ -1206,6 +1206,16 @@
     "pageAccent": "Colore principale della pagina",
     "pageAccentSite": "Quello del sito",
     "pageAccentReset": "Torna al colore del sito",
-    "pageAccentHelp": "Lo usano pulsanti, linee, scritte e sfondi in tinta di questa pagina, al posto del colore principale del tema."
+    "pageAccentHelp": "Lo usano pulsanti, linee, scritte e sfondi in tinta di questa pagina, al posto del colore principale del tema.",
+    "fluid": {
+      "button": "Valore fluido: cambia con la larghezza dello schermo",
+      "title": "{prop}: valore fluido",
+      "help": "Scegli il valore a due larghezze di schermo: in mezzo cambia gradualmente, fuori resta fermo al valore più vicino. Utile per margini, spazi interni e testi che devono stringersi sugli schermi più piccoli.",
+      "at": "Con schermo a",
+      "screenPx": "px",
+      "now": "Con lo schermo attuale ({w} px) vale {v} px.",
+      "invalid": "La seconda larghezza deve essere maggiore della prima.",
+      "fixed": "Usa valore fisso"
+    }
   }
 }

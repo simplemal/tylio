@@ -1,5 +1,6 @@
 import grapesjs, { type Component, type Editor, type Selector } from 'grapesjs'
 import { parseCss } from './css'
+import { parseFluid, type FluidSpec } from './fluid'
 
 export const ICONIFY_SCRIPT = 'https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js'
 export const DESKTOP_MEDIA = '(min-width: 768px)'
@@ -400,6 +401,7 @@ export function createDesignEditor({ t, mounts, project, html, css }: DesignInit
   })
 
   keepUnitChoice(mounts.styles)
+  fluidFields(editor, mounts.styles, t)
 
   const rte = editor.RichTextEditor
   rte.add('pz-link', {
@@ -433,6 +435,89 @@ export function createDesignEditor({ t, mounts, project, html, css }: DesignInit
   editor.on('component:clone', (c: Component) => rekey(editor, c))
 
   return editor
+}
+
+export const FLUID_PROPS = [
+  'font-size',
+  'padding-top',
+  'padding-right',
+  'padding-bottom',
+  'padding-left',
+  'margin-top',
+  'margin-right',
+  'margin-bottom',
+  'margin-left',
+  'min-height',
+  'max-width',
+  'border-top-left-radius',
+  'border-top-right-radius',
+  'border-bottom-right-radius',
+  'border-bottom-left-radius',
+]
+
+export interface FluidRequest {
+  prop: string
+  label: string
+  value: string
+  computed: number
+  apply: (value: string) => void
+}
+
+function fluidFields(editor: Editor, root: HTMLElement, t: T) {
+  const styleOf = () => ((editor.StyleManager.getSelected() as { getStyle?: () => Record<string, string> } | undefined)?.getStyle?.() ?? {})
+  const propOf = (el: Element) => FLUID_PROPS.find((p) => el.classList.contains(`gjs-sm-property__${p}`))
+  const open = (prop: string, el: Element) => {
+    const target = editor.getSelected()?.getEl()
+    const computed = target ? parseFloat(getComputedStyle(target).getPropertyValue(prop)) : NaN
+    const req: FluidRequest = {
+      prop,
+      label: el.querySelector('.gjs-sm-label')?.textContent?.trim() || prop,
+      value: String(styleOf()[prop] ?? ''),
+      computed: Number.isFinite(computed) ? computed : 0,
+      apply: (value) => editor.StyleManager.addStyleTargets({ [prop]: value }, {}),
+    }
+    editor.trigger('pz:fluid', req)
+  }
+  let queued = false
+  const decorate = () => {
+    queued = false
+    const style = styleOf()
+    root.querySelectorAll('.gjs-sm-property').forEach((el) => {
+      const prop = propOf(el)
+      if (!prop) return
+      let btn = el.querySelector<HTMLButtonElement>(':scope > .pz-fluid')
+      if (!btn) {
+        btn = document.createElement('button')
+        btn.type = 'button'
+        btn.className = 'pz-fluid'
+        btn.title = t('design.fluid.button')
+        btn.addEventListener('click', (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          open(prop, el)
+        })
+        el.appendChild(btn)
+      }
+      const spec: FluidSpec | null = parseFluid(String(style[prop] ?? ''))
+      el.classList.toggle('is-fluid', !!spec)
+      btn.innerHTML = spec
+        ? `<iconify-icon icon="lucide:move-horizontal" width="12"></iconify-icon><span>${spec.v1}→${spec.v2}px</span>`
+        : '<iconify-icon icon="lucide:move-horizontal" width="12"></iconify-icon>'
+    })
+  }
+  const schedule = () => {
+    if (queued) return
+    queued = true
+    setTimeout(decorate, 30)
+  }
+  const later = () => {
+    schedule()
+    setTimeout(schedule, 250)
+  }
+  editor.on('load update undo redo component:toggled component:styleUpdate style:target styleable:change device:select', later)
+  new MutationObserver((list) => {
+    if (list.some((m) => [...m.addedNodes].some((n) => n instanceof Element && !n.classList.contains('pz-fluid') && !n.closest('.pz-fluid')))) schedule()
+  }).observe(root, { childList: true, subtree: true })
 }
 
 function keepUnitChoice(root: HTMLElement) {

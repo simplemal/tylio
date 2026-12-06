@@ -163,6 +163,13 @@ final class PageTest extends TestCase
         $this->assertStringContainsString('#pz .c-a{margin-left:-24px}', $css);
     }
 
+    public function test_visual_fluid_values_survive_sanitising(): void
+    {
+        $css = \Tylio\Services\VisualContent::scopeCss('.c-a{padding-left:clamp(24px, calc(71.988vw - 528.87px), 263px);margin-right:clamp(-40px, calc(-5.8594vw + 35px), -10px)}');
+        $this->assertStringContainsString('padding-left:clamp(24px, calc(71.988vw - 528.87px), 263px)', $css);
+        $this->assertStringContainsString('margin-right:clamp(-40px, calc(-5.8594vw + 35px), -10px)', $css);
+    }
+
     public function test_visual_button_icons_are_restricted(): void
     {
         [$renderer] = $this->renderer();
