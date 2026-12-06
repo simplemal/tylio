@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.15.3 — 2026-12-06
+
+### Fixed — editor visuale
+
+- "Altezza → Proporzioni foto" su un'immagine che era stata allungata in altezza la faceva uscire dalla colonna (larga quanto serviva per l'altezza delle righe). Ora "Proporzioni foto" occupa la larghezza delle sue colonne e prende l'altezza dalle proporzioni; "Libera" riempie colonne e righe.
+
+### Files
+
+- `tylio/admin-src/src/components/design/grid.ts`
+
 ## v0.15.2 — 2026-12-06
 
 ### Fixed — editor visuale

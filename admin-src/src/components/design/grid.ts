@@ -88,7 +88,10 @@ function heightStyle(c: Component, start: Placement, p: Placement): Record<strin
 export function setFreeHeight(editor: Editor, c: Component, free: boolean, media = mediaFor(editor)) {
   const cls = ensureClass(editor, c)
   if (!cls) return
-  editor.Css.setRule(`.${cls}`, { 'aspect-ratio': free ? 'auto' : 'var(--pz-ar, 4 / 3)' }, { atRuleType: 'media', atRuleParams: media, addStyles: true } as never)
+  const style = free
+    ? { 'aspect-ratio': 'auto', 'align-self': 'stretch', height: 'auto', 'justify-self': 'stretch', width: 'auto' }
+    : { 'aspect-ratio': 'var(--pz-ar, 4 / 3)', 'align-self': 'start', height: 'auto', 'justify-self': 'stretch', width: 'auto' }
+  editor.Css.setRule(`.${cls}`, style, { atRuleType: 'media', atRuleParams: media, addStyles: true } as never)
   editor.trigger('pz:placement', c)
 }
 
