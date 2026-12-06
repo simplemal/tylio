@@ -12,16 +12,16 @@ import MediaLibraryDialog from '../components/MediaLibraryDialog.vue'
 import MediaPicker from '../components/MediaPicker.vue'
 import IconPicker from '../components/IconPicker.vue'
 import {
-  DESKTOP_MEDIA,
-  MOBILE_MEDIA,
   PLACEHOLDER_IMG,
   applySiteStyles,
   createDesignEditor,
   designBlocks,
   ensureClass,
   hasClass,
-  isGridItem,
+  isContainer,
+  isItem,
   isSection,
+  isStack,
   loadSiteStyles,
   syncComputedDefaults,
   ownClass,
@@ -30,7 +30,9 @@ import {
   type TextLinkRequest,
 } from '../components/design/setup'
 import { joinClamp, splitClamp, type ClampParts } from '../components/design/fluid'
-import { attachGrid, clearPlacement, placeBelow, placeNew, setFreeHeight } from '../components/design/grid'
+import { attachHandles, canGroup, group, initNew, ungroup } from '../components/design/layout'
+import LayoutPanel from '../components/design/LayoutPanel.vue'
+import { attachDrag } from '../components/design/drag'
 import { blocksToVisual } from '../components/design/convert'
 
 const { t } = useI18n()
@@ -81,10 +83,11 @@ const traitsEl = ref<HTMLElement | null>(null)
 const layersEl = ref<HTMLElement | null>(null)
 const selectorsEl = ref<HTMLElement | null>(null)
 const editor = shallowRef<Editor | null>(null)
-let grid: { destroy: () => void } | null = null
+let handles: { destroy: () => void } | null = null
+let dragger: { destroy: () => void } | null = null
 let site: SiteStyles | null = null
 let autoPlace = true
-let duplicating: Component | null = null
+const selCount = ref(0)
 
 const blocks = computed(() => designBlocks(t))
 const data = computed(() => (page.value?.data ?? {}) as PageData)
@@ -106,14 +109,13 @@ const sel = computed(() => {
     isButton: hasClass(c, 'pz-btn'),
     isLink: c.get('tagName') === 'a',
     isSection: isSection(c),
-    isItem: isGridItem(c),
+    isItem: isItem(c),
     ghost: hasClass(c, 'pz-btn--ghost'),
     href: String(c.getAttributes().href ?? ''),
     blank: c.getAttributes().target === '_blank',
     src: img ? String(img.get('src') ?? '') : '',
     alt: img ? String(img.getAttributes().alt ?? '') : '',
     fit: styleOf(c, '--pz-fit') || 'cover',
-    freeHeight: hasClass(c, 'pz-image') && freeHeightOf(c),
     anchor: String(c.get('attributes')?.id ?? ''),
     tip: String(c.getAttributes().title ?? ''),
     ...buttonIcon(c),
@@ -179,7 +181,8 @@ async function init() {
   ed.on('canvas:frame:load', paint)
   ed.on('load', () => {
     void paint()
-    grid = attachGrid(ed, bump)
+    handles = attachHandles(ed, bump)
+    dragger = attachDrag(ed, bump)
     setTimeout(() => {
       ed.UndoManager.clear()
       changes.value = converted ? 1 : 0
@@ -187,25 +190,10 @@ async function init() {
       if (converted) fitImageRatios(ed)
     }, 300)
     ed.on('component:add', (c: Component, opts?: object) => {
-      if (!autoPlace || (opts as { fromUndo?: boolean } | undefined)?.fromUndo || !isGridItem(c)) return
-      if ((opts as { action?: string } | undefined)?.action === 'move-component') {
-        const prev = (c as unknown as { prevColl?: { parent?: Component } }).prevColl?.parent
-        if (prev && prev !== c.parent()) {
-          requestAnimationFrame(() => {
-            placeNew(ed, c)
-            clearPlacement(ed, c, MOBILE_MEDIA)
-          })
-        }
-        return
-      }
-      const original = duplicating
-      if (original) {
-        duplicating = null
-        placeBelow(ed, c, original)
-        return
-      }
+      const o = (opts ?? {}) as { fromUndo?: boolean; action?: string; temporary?: boolean }
+      if (!autoPlace || o.fromUndo || o.temporary || o.action === 'move-component' || !isItem(c)) return
       requestAnimationFrame(() => {
-        placeNew(ed, c)
+        initNew(ed, c)
         if (hasClass(c, 'pz-image') && String(c.components().at(0)?.get('src') ?? '').startsWith('data:')) pickImage(c)
       })
     })
@@ -213,6 +201,8 @@ async function init() {
   ed.Keymaps.add('pz:deselect', 'esc', () => {
     if (!ed.getEditing()) ed.selectRemove(ed.getSelectedAll())
   })
+  ed.Keymaps.add('pz:group', '⌘+g, ctrl+g', () => groupSelected(), { prevent: true })
+  ed.Keymaps.add('pz:ungroup', '⌘+shift+g, ctrl+shift+g', () => ungroupSelected(), { prevent: true })
   ed.on('component:selected component:deselected', () => {
     if (ed.getSelected()?.is('wrapper')) {
       ed.selectRemove(ed.getSelectedAll())
@@ -220,17 +210,19 @@ async function init() {
     }
     syncSoon()
     selected.value = ed.getSelected() ?? null
+    selCount.value = ed.getSelectedAll().length
     selVersion.value++
     if (selected.value && (tab.value === 'add' || tab.value === 'page')) tab.value = 'style'
     if (!selected.value && (tab.value === 'style' || tab.value === 'settings')) tab.value = 'page'
   })
-  ed.on('component:update component:styleUpdate pz:placement', () => {
+  ed.on('component:update component:styleUpdate pz:layout', () => {
     selVersion.value++
     syncSoon()
   })
   ed.on('change:device', () => setTimeout(syncSoon, 350))
   ed.on('pz:pick-image', (c: Component) => pickImage(c))
   ed.on('pz:duplicate', duplicate)
+  ed.on('pz:ungroup', ungroupSelected)
   ed.on('pz:fluid', openFluid)
   ed.on('pz:text-link', (req: TextLinkRequest) => {
     linkReq.value = req
@@ -276,7 +268,7 @@ let blockDrag: { dragStart: (b: GjsBlock, ev?: Event) => void; dragStop: (cancel
 
 function starter(): string {
   const title = data.value.title || t('design.blocks.heroTitle')
-  return `<section class="pz-section"><div class="pz-text"><h1>${title.replace(/</g, '&lt;')}</h1><p>${t('design.blocks.heroText')}</p></div></section>`
+  return `<section class="pz-section"><div class="pz-text pz-w-fill"><h1>${title.replace(/</g, '&lt;')}</h1><p>${t('design.blocks.heroText')}</p></div></section>`
 }
 
 function onBlockDragStart(id: string, e: DragEvent) {
@@ -287,12 +279,17 @@ function onBlockDragEnd() {
   blockDrag?.dragStop(false)
 }
 
+function sectionOf(c: Component | undefined | null): Component | undefined {
+  let x = c
+  while (x && !isSection(x)) x = x.parent()
+  return x ?? undefined
+}
+
 function currentSection(): Component | undefined {
   const ed = editor.value
   if (!ed) return undefined
-  const c = ed.getSelected()
-  if (c && isSection(c)) return c
-  if (c && isGridItem(c)) return c.parent()
+  const found = sectionOf(ed.getSelected())
+  if (found) return found
   const all = ed.getWrapper()?.components().filter((x: Component) => isSection(x)) ?? []
   return all[all.length - 1]
 }
@@ -312,10 +309,36 @@ function addBlock(id: string) {
     }
     return
   }
-  let section = currentSection()
-  if (!section) [section] = wrapper.append('<section class="pz-section"></section>')
-  const [added] = section.append(b.content)
-  if (added) ed.select(added)
+  const cur = ed.getSelected()
+  let added: Component | undefined
+  if (cur && isContainer(cur)) [added] = cur.append(b.content)
+  else if (cur && isItem(cur)) [added] = (cur.parent() as Component).append(b.content, { at: cur.index() + 1 })
+  else {
+    let section = currentSection()
+    if (!section) [section] = wrapper.append('<section class="pz-section"></section>')
+    ;[added] = section.append(b.content)
+  }
+  if (added) {
+    ed.select(added)
+    added.getEl()?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+}
+
+function groupSelected() {
+  const ed = editor.value
+  if (!ed || ed.getEditing()) return
+  const list = ed.getSelectedAll()
+  if (!canGroup(list)) return
+  group(ed, list)
+  bump()
+}
+
+function ungroupSelected() {
+  const ed = editor.value
+  const c = ed?.getSelected()
+  if (!ed || ed.getEditing() || !c || !isStack(c)) return
+  ungroup(ed, c)
+  bump()
 }
 
 function pickImage(c: Component) {
@@ -459,41 +482,23 @@ function setButtonStyle(ghost: boolean) {
   bump()
 }
 
-function freeHeightOf(c: Component) {
-  const el = c.getEl()
-  const win = el?.ownerDocument.defaultView
-  return !!el && !!win && win.getComputedStyle(el).aspectRatio === 'auto'
-}
-
-function setHeightMode(free: boolean) {
-  const ed = editor.value
-  const c = selected.value
-  if (!ed || !c) return
-  setFreeHeight(ed, c, free, device.value === 'mobile' ? MOBILE_MEDIA : DESKTOP_MEDIA)
-  bump()
-}
-
 function setFit(v: string) {
   if (selected.value) setStyle(selected.value, { '--pz-fit': v })
-  bump()
-}
-
-function resetPlacement() {
-  const ed = editor.value
-  const c = selected.value
-  if (!ed || !c) return
-  clearPlacement(ed, c, device.value === 'mobile' ? MOBILE_MEDIA : DESKTOP_MEDIA)
   bump()
 }
 
 function duplicate() {
   const ed = editor.value
   const c = selected.value
-  if (!ed || !c) return
-  duplicating = c
+  const parent = c?.parent()
+  if (!ed || !c || !parent) return
+  const at = c.index()
+  ed.select(c)
   ed.runCommand('core:copy')
   ed.runCommand('core:paste')
-  duplicating = null
+  const copy = parent.components().at(at + 1)
+  if (copy && copy !== c) ed.select(copy)
+  bump()
 }
 
 function removeSelected() {
@@ -645,7 +650,8 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   canvasObserver?.disconnect()
-  grid?.destroy()
+  handles?.destroy()
+  dragger?.destroy()
   editor.value?.destroy()
 })
 
@@ -768,13 +774,6 @@ const placeholder = PLACEHOLDER_IMG
                     <button type="button" :class="{ 'is-on': sel.fit === 'contain' }" @click="setFit('contain')">{{ t('design.fitContain') }}</button>
                   </div>
                 </div>
-                <div class="dz-field">
-                  <span>{{ t('design.height') }}</span>
-                  <div class="dz-seg dz-seg--full">
-                    <button type="button" :class="{ 'is-on': !sel.freeHeight }" :title="t('design.heightRatioHint')" @click="setHeightMode(false)">{{ t('design.heightRatio') }}</button>
-                    <button type="button" :class="{ 'is-on': sel.freeHeight }" :title="t('design.heightFreeHint')" @click="setHeightMode(true)">{{ t('design.heightFree') }}</button>
-                  </div>
-                </div>
               </div>
             <div v-if="sel?.isButton" class="dz-group">
               <div class="dz-field">
@@ -802,6 +801,7 @@ const placeholder = PLACEHOLDER_IMG
                 </div>
               </div>
             </div>
+            <LayoutPanel v-if="sel && selected && editor" :editor="editor" :comp="selected" :count="selCount" :version="selVersion" @change="bump" />
             <div v-show="sel" ref="stylesEl" class="dz-gjs"></div>
             <div ref="selectorsEl" class="dz-hidden"></div>
           </div>
@@ -822,12 +822,6 @@ const placeholder = PLACEHOLDER_IMG
                   <input type="checkbox" :checked="sel.blank" @change="setAttr('target', ($event.target as HTMLInputElement).checked ? '_blank' : null)" />
                   {{ t('design.newTab') }}
                 </label>
-              </div>
-              <div v-if="sel.isItem" class="dz-group">
-                <p class="dz-hint">{{ device === 'mobile' ? t('design.gridHintMobile') : t('design.gridHint') }}</p>
-                <button v-if="device === 'mobile'" type="button" class="dz-act dz-act--wide" @click="resetPlacement">
-                  <iconify-icon icon="lucide:rotate-ccw" width="16"></iconify-icon><span>{{ t('design.resetPlacement') }}</span>
-                </button>
               </div>
             </template>
             <div ref="traitsEl" class="dz-hidden"></div>
@@ -1523,6 +1517,29 @@ const placeholder = PLACEHOLDER_IMG
 .dz .gjs-highlighter {
   outline-color: #3b82f6 !important;
 }
+.dz .pz-dnd {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+.dz .pz-dnd > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+}
+.dz .pz-dnd__line {
+  background: #3b82f6;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.6);
+}
+.dz .pz-dnd__box {
+  outline: 2px solid rgb(59 130 246 / 0.55);
+  outline-offset: -2px;
+  background: rgb(59 130 246 / 0.06);
+}
 .dz .pz-ov {
   position: absolute;
   inset: 0;
@@ -1535,46 +1552,44 @@ const placeholder = PLACEHOLDER_IMG
   top: 0;
   left: 0;
 }
-.dz .pz-ov__cols {
-  display: none;
-  inset: 0;
-}
-.dz .pz-ov__cols i {
-  position: absolute;
-  top: 0;
-  left: 0;
-  background: rgb(59 130 246 / 0.07);
-  border-inline: 1px solid rgb(59 130 246 / 0.18);
-}
-.dz .pz-ov__ghost {
-  display: none;
-  border: 2px dashed #3b82f6;
-  background: rgb(59 130 246 / 0.1);
-  border-radius: 4px;
-}
 .dz .pz-ov__box {
   display: none;
-  border: 1.5px solid #3b82f6;
 }
-.dz .pz-ov.is-dragging .pz-ov__box {
-  opacity: 0.4;
+.dz .pz-ov__tag {
+  display: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #3b82f6;
+  color: #fff;
+  font-size: 11px;
+  white-space: nowrap;
 }
 .dz .pz-ov__h {
   position: absolute;
-  width: 11px;
-  height: 11px;
-  margin: -6px 0 0 -6px;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
   background: #fff;
   border: 1.5px solid #3b82f6;
   border-radius: 3px;
   pointer-events: auto;
+  touch-action: none;
 }
-.dz .pz-ov__h--n { left: 50%; top: 0; cursor: ns-resize; }
-.dz .pz-ov__h--s { left: 50%; top: 100%; cursor: ns-resize; }
+.dz .pz-ov__h--e,
+.dz .pz-ov__h--w {
+  height: 22px;
+  margin-top: -11px;
+  width: 8px;
+  margin-left: -4px;
+}
+.dz .pz-ov__h--s {
+  width: 22px;
+  margin-left: -11px;
+  height: 8px;
+  margin-top: -4px;
+}
 .dz .pz-ov__h--e { left: 100%; top: 50%; cursor: ew-resize; }
 .dz .pz-ov__h--w { left: 0; top: 50%; cursor: ew-resize; }
-.dz .pz-ov__h--ne { left: 100%; top: 0; cursor: nesw-resize; }
-.dz .pz-ov__h--nw { left: 0; top: 0; cursor: nwse-resize; }
+.dz .pz-ov__h--s { left: 50%; top: 100%; cursor: ns-resize; }
 .dz .pz-ov__h--se { left: 100%; top: 100%; cursor: nwse-resize; }
-.dz .pz-ov__h--sw { left: 0; top: 100%; cursor: nesw-resize; }
 </style>

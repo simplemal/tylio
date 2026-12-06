@@ -34,14 +34,14 @@ export function designBlocks(t: T): DesignBlock[] {
       icon: 'lucide:panel-top',
       label: t('design.blocks.hero'),
       section: true,
-      content: `<section class="pz-section"><div class="pz-text"><h1>${t('design.blocks.heroTitle')}</h1><p>${t('design.blocks.heroText')}</p></div><a class="pz-btn" href="#">${t('design.blocks.button')}</a></section>`,
+      content: `<section class="pz-section"><div class="pz-text pz-w-fill"><h1>${t('design.blocks.heroTitle')}</h1><p>${t('design.blocks.heroText')}</p></div><a class="pz-btn" href="#">${t('design.blocks.button')}</a></section>`,
     },
-    { id: 'heading', icon: 'lucide:heading', label: t('design.blocks.heading'), content: `<div class="pz-text"><h2>${t('design.blocks.headingText')}</h2></div>` },
-    { id: 'text', icon: 'lucide:text', label: t('design.blocks.text'), content: `<div class="pz-text"><p>${t('design.blocks.paragraph')}</p></div>` },
+    { id: 'heading', icon: 'lucide:heading', label: t('design.blocks.heading'), content: `<div class="pz-text pz-w-fill"><h2>${t('design.blocks.headingText')}</h2></div>` },
+    { id: 'text', icon: 'lucide:text', label: t('design.blocks.text'), content: `<div class="pz-text pz-w-fill"><p>${t('design.blocks.paragraph')}</p></div>` },
     { id: 'image', icon: 'lucide:image', label: t('design.blocks.image'), content: `<div class="pz-image"><img src="${PLACEHOLDER_IMG}" alt=""></div>` },
     { id: 'button', icon: 'lucide:mouse-pointer-click', label: t('design.blocks.button'), content: `<a class="pz-btn" href="#">${t('design.blocks.button')}</a>` },
     { id: 'ghost', icon: 'lucide:square-dashed-mouse-pointer', label: t('design.blocks.ghostButton'), content: `<a class="pz-btn pz-btn--ghost" href="#">${t('design.blocks.button')}</a>` },
-    { id: 'shape', icon: 'lucide:square', label: t('design.blocks.shape'), content: '<div class="pz-shape"></div>' },
+    { id: 'shape', icon: 'lucide:square', label: t('design.blocks.shape'), content: '<div class="pz-shape pz-h-fixed"></div>' },
     { id: 'line', icon: 'lucide:minus', label: t('design.blocks.line'), content: '<hr class="pz-line">' },
   ]
 }
@@ -50,7 +50,9 @@ const uid = () => 'c-' + Math.random().toString(36).slice(2, 8)
 
 export const hasClass = (c: Component | undefined | null, name: string) => !!c && c.getClasses().includes(name)
 export const isSection = (c: Component | undefined | null) => hasClass(c, 'pz-section')
-export const isGridItem = (c: Component | undefined | null) => !!c && isSection(c.parent())
+export const isStack = (c: Component | undefined | null) => hasClass(c, 'pz-stack')
+export const isContainer = (c: Component | undefined | null) => isSection(c) || isStack(c)
+export const isItem = (c: Component | undefined | null) => !!c && isContainer(c.parent())
 export const ownClass = (c: Component) => c.getClasses().find((n: string) => n.startsWith('c-'))
 
 export function ensureClass(editor: Editor, c: Component | undefined | null): string | undefined {
@@ -103,43 +105,85 @@ function watchChildren(c: Component, extra: Record<string, boolean> = {}) {
   c.listenTo(c.components(), 'add reset', () => lockChildren(c, extra))
 }
 
+const clip = (s: string) => {
+  const v = s.replace(/\s+/g, ' ').trim()
+  return v.length > 30 ? `${v.slice(0, 29)}…` : v
+}
+const named = (base: string, extra: string | null | undefined) => (extra && clip(extra) ? `${base} · ${clip(extra)}` : base)
+
 const toolIcon = (icon: string) => `<iconify-icon icon="${icon}" width="15" height="15"></iconify-icon>`
 
 function registerTypes(editor: Editor, t: T) {
   const dc = editor.Components
   const move = { label: toolIcon('lucide:move'), command: () => undefined, attributes: { class: 'pz-tb-move', title: t('design.tbMove') } }
+  const parent = {
+    label: toolIcon('lucide:arrow-up-left'),
+    command: (ed: Editor) => {
+      const p = ed.getSelected()?.parent()
+      if (p && !p.is('wrapper')) ed.select(p)
+    },
+    attributes: { title: t('design.parentHint') },
+  }
+  const copy = { label: toolIcon('lucide:copy'), command: (ed: Editor) => ed.trigger('pz:duplicate'), attributes: { title: t('design.duplicate') } }
   const remove = { label: toolIcon('lucide:trash-2'), command: 'tlb-delete', attributes: { title: t('common.delete') } }
-  const toolbar = [
-    move,
-    { label: toolIcon('lucide:copy'), command: (ed: Editor) => ed.trigger('pz:duplicate'), attributes: { title: t('design.duplicate') } },
-    remove,
-  ]
+  const toolbar = [move, parent, copy, remove]
+  const into = '.pz-section, .pz-stack'
   dc.addType('pz-section', {
     isComponent: (el: HTMLElement) => el.tagName === 'SECTION' && el.classList?.contains('pz-section'),
-    model: { defaults: { name: t('design.types.section'), tagName: 'section', draggable: 'body', droppable: true } },
+    model: {
+      defaults: { name: t('design.types.section'), tagName: 'section', draggable: 'body', droppable: true, toolbar: [move, copy, remove] },
+      getName(this: Component) {
+        return named(t('design.types.section'), (this.getEl()?.querySelector('h1, h2, h3') as HTMLElement | null)?.innerText)
+      },
+    },
+  })
+  dc.addType('pz-stack', {
+    isComponent: (el: HTMLElement) => el.tagName === 'DIV' && el.classList?.contains('pz-stack'),
+    model: {
+      defaults: {
+        name: t('design.types.stack'),
+        draggable: into,
+        droppable: true,
+        toolbar: [
+          move,
+          parent,
+          { label: toolIcon('lucide:ungroup'), command: (ed: Editor) => ed.trigger('pz:ungroup'), attributes: { title: t('design.layout.ungroupHint') } },
+          copy,
+          remove,
+        ],
+      },
+      getName(this: Component) {
+        return `${t('design.types.stack')} · ${hasClass(this, 'pz-row') ? t('design.layout.row') : t('design.layout.col')}`
+      },
+    },
   })
   dc.addType('pz-shape', {
     isComponent: (el: HTMLElement) => el.tagName === 'DIV' && el.classList?.contains('pz-shape'),
-    model: { defaults: { name: t('design.types.shape'), droppable: false, toolbar } },
+    model: { defaults: { name: t('design.types.shape'), draggable: into, droppable: false, toolbar } },
   })
   dc.addType('pz-line', {
     isComponent: (el: HTMLElement) => el.tagName === 'HR' && el.classList?.contains('pz-line'),
-    model: { defaults: { name: t('design.types.line'), tagName: 'hr', droppable: false, toolbar } },
+    model: { defaults: { name: t('design.types.line'), tagName: 'hr', draggable: into, droppable: false, toolbar } },
   })
   dc.addType('pz-image', {
     isComponent: (el: HTMLElement) => el.tagName === 'DIV' && el.classList?.contains('pz-image'),
     model: {
       defaults: {
         name: t('design.types.image'),
+        draggable: into,
         droppable: false,
         toolbar: [
           move,
+          parent,
           { label: toolIcon('lucide:replace'), command: (ed: Editor) => ed.getSelected() && ed.trigger('pz:pick-image', ed.getSelected()), attributes: { title: t('design.tbReplace') } },
           remove,
         ],
       },
       init(this: Component) {
         watchChildren(this, { editable: false })
+      },
+      getName(this: Component) {
+        return named(t('design.types.image'), String(this.components().at(0)?.getAttributes().alt ?? ''))
       },
     },
     view: {
@@ -154,9 +198,12 @@ function registerTypes(editor: Editor, t: T) {
     extend: 'text',
     isComponent: (el: HTMLElement) => el.tagName === 'DIV' && el.classList?.contains('pz-text'),
     model: {
-      defaults: { name: t('design.types.text'), toolbar },
+      defaults: { name: t('design.types.text'), draggable: into, toolbar },
       init(this: Component) {
         watchChildren(this)
+      },
+      getName(this: Component) {
+        return named(t('design.types.text'), this.getEl()?.innerText)
       },
     },
   })
@@ -164,9 +211,12 @@ function registerTypes(editor: Editor, t: T) {
     extend: 'link',
     isComponent: (el: HTMLElement) => el.tagName === 'A' && el.classList?.contains('pz-btn'),
     model: {
-      defaults: { name: t('design.types.button'), droppable: false, toolbar },
+      defaults: { name: t('design.types.button'), draggable: into, droppable: false, toolbar },
       init(this: Component) {
         watchChildren(this)
+      },
+      getName(this: Component) {
+        return named(t('design.types.button'), this.getEl()?.innerText)
       },
     },
   })
@@ -243,30 +293,6 @@ function styleSectors(t: T) {
       properties: [
         { extend: 'padding', label: t('design.style.padding'), detached: true },
         { extend: 'margin', label: t('design.style.margin'), detached: true },
-        { extend: 'min-height', label: t('design.style.minHeight') },
-        { extend: 'max-width', label: t('design.style.maxWidth') },
-      ],
-    },
-    {
-      id: 'grid',
-      name: t('design.style.grid'),
-      open: false,
-      properties: [
-        {
-          property: 'align-self',
-          type: 'select',
-          label: t('design.style.alignSelf'),
-          default: '',
-          options: [opt('', 'design.style.auto'), opt('start', 'design.style.top'), opt('center', 'design.style.middle'), opt('end', 'design.style.bottom'), opt('stretch', 'design.style.fill')],
-        },
-        {
-          property: 'justify-self',
-          type: 'select',
-          label: t('design.style.justifySelf'),
-          default: '',
-          options: [opt('', 'design.style.auto'), opt('start', 'design.style.left'), opt('center', 'design.style.middle'), opt('end', 'design.style.right'), opt('stretch', 'design.style.fill')],
-        },
-        { property: 'z-index', type: 'number', label: t('design.style.layer'), default: '', min: -10, max: 100 },
       ],
     },
     {
@@ -297,7 +323,10 @@ function styleSectors(t: T) {
       id: 'effects',
       name: t('design.style.effects'),
       open: false,
-      properties: [{ property: 'opacity', type: 'slider', label: t('design.style.opacity'), default: '1', min: 0, max: 1, step: 0.01 }],
+      properties: [
+        { property: 'opacity', type: 'slider', label: t('design.style.opacity'), default: '1', min: 0, max: 1, step: 0.01 },
+        { property: 'z-index', type: 'number', label: t('design.style.layer'), default: '', min: -10, max: 100 },
+      ],
     },
   ]
 }
@@ -351,6 +380,11 @@ function editorMessages(t: T) {
 const EDITOR_CANVAS_CSS = `
 .pz-section{outline:1px dashed rgba(127,127,127,.35);outline-offset:-1px}
 .pz-section:empty{min-height:240px}
+.pz-stack{outline:1px dashed rgba(59,130,246,.3);outline-offset:-1px}
+.pz-stack:empty{min-height:64px;min-width:120px;align-self:stretch}
+.pz-over{pointer-events:auto}
+@media (max-width:767px){.pz-hide-m:not(.gjs-selected){display:none}.pz-hide-m.gjs-selected{opacity:.35;outline:1px dashed #f59e0b;outline-offset:-1px}}
+@media (min-width:768px){.pz-hide-d:not(.gjs-selected){display:none}.pz-hide-d.gjs-selected{opacity:.35;outline:1px dashed #f59e0b;outline-offset:-1px}}
 .pz-image img[src^="data:image/svg"]{object-fit:fill}
 a.pz-btn{cursor:default}
 `
@@ -385,6 +419,7 @@ export function createDesignEditor({ t, mounts, project, html, css }: DesignInit
     panels: { defaults: [] },
     projectData: project ?? { pages: [{ component: html ?? '' }], styles: css ?? '' },
     blockManager: { custom: true },
+    domComponents: { draggableComponents: false },
     assetManager: { custom: true },
     styleManager: { appendTo: mounts.styles, sectors: styleSectors(t) as never },
     selectorManager: { appendTo: mounts.selectors, componentFirst: false },
@@ -449,7 +484,6 @@ export const FLUID_PROPS = [
   'margin-right',
   'margin-bottom',
   'margin-left',
-  'min-height',
   'max-width',
   'border-top-left-radius',
   'border-top-right-radius',
@@ -466,33 +500,37 @@ export interface FluidRequest {
   measure: (value: string) => string | null
 }
 
+export function fluidRequest(editor: Editor, prop: string, label: string, value: string, apply: (value: string) => void, measureAs = prop): FluidRequest {
+  const target = editor.getSelected()?.getEl()
+  const computed = target ? parseFloat(getComputedStyle(target).getPropertyValue(measureAs)) : NaN
+  return {
+    prop: measureAs,
+    label,
+    value,
+    computed: Number.isFinite(computed) ? computed : 0,
+    apply,
+    measure: (v) => {
+      const host = target?.parentElement
+      const win = host?.ownerDocument.defaultView
+      if (!host || !win || !win.CSS.supports(measureAs, v)) return null
+      const probe = host.ownerDocument.createElement('div')
+      probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none'
+      probe.style.setProperty(measureAs, v)
+      host.appendChild(probe)
+      const out = win.getComputedStyle(probe).getPropertyValue(measureAs)
+      probe.remove()
+      const px = out.match(/^(-?\d*\.?\d+)px$/)
+      return px ? `${Math.round(parseFloat(px[1]) * 10) / 10} px` : out || null
+    },
+  }
+}
+
 function fluidFields(editor: Editor, root: HTMLElement, t: T) {
   const styleOf = () => ((editor.StyleManager.getSelected() as { getStyle?: () => Record<string, string> } | undefined)?.getStyle?.() ?? {})
   const propOf = (el: Element) => FLUID_PROPS.find((p) => el.classList.contains(`gjs-sm-property__${p}`))
   const open = (prop: string, el: Element) => {
-    const target = editor.getSelected()?.getEl()
-    const computed = target ? parseFloat(getComputedStyle(target).getPropertyValue(prop)) : NaN
-    const req: FluidRequest = {
-      prop,
-      label: el.querySelector('.gjs-sm-label')?.textContent?.trim() || prop,
-      value: String(styleOf()[prop] ?? ''),
-      computed: Number.isFinite(computed) ? computed : 0,
-      apply: (value) => editor.StyleManager.addStyleTargets({ [prop]: value }, {}),
-      measure: (value) => {
-        const host = target?.parentElement
-        const win = host?.ownerDocument.defaultView
-        if (!host || !win || !win.CSS.supports(prop, value)) return null
-        const probe = host.ownerDocument.createElement('div')
-        probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none'
-        probe.style.setProperty(prop, value)
-        host.appendChild(probe)
-        const out = win.getComputedStyle(probe).getPropertyValue(prop)
-        probe.remove()
-        const px = out.match(/^(-?\d*\.?\d+)px$/)
-        return px ? `${Math.round(parseFloat(px[1]) * 10) / 10} px` : out || null
-      },
-    }
-    editor.trigger('pz:fluid', req)
+    const label = el.querySelector('.gjs-sm-label')?.textContent?.trim() || prop
+    editor.trigger('pz:fluid', fluidRequest(editor, prop, label, String(styleOf()[prop] ?? ''), (value) => editor.StyleManager.addStyleTargets({ [prop]: value }, {})))
   }
   let queued = false
   const decorate = () => {
@@ -680,13 +718,12 @@ export function applySiteStyles(doc: Document, site: SiteStyles) {
     if (k === 'class') v.split(/\s+/).filter(Boolean).forEach((c) => (doc.body.classList.add(c), doc.documentElement.classList.add(c)))
     else if (k !== 'id') doc.body.setAttribute(k, v)
   }
-  doc.body.classList.add('pz')
+  doc.body.classList.add('pz', 'pz-edit')
+  doc.documentElement.classList.add('pz-edit')
 }
 
 const SAME_AS: Record<string, Record<string, string>> = {
   'text-align': { start: 'left', end: 'right' },
-  'align-self': { 'flex-start': 'start', 'flex-end': 'end', 'self-start': 'start', 'self-end': 'end' },
-  'justify-self': { 'flex-start': 'start', 'flex-end': 'end', 'self-start': 'start', 'self-end': 'end', left: 'start', right: 'end' },
 }
 
 export function syncComputedDefaults(editor: Editor, root: HTMLElement | null, autoLabel: string) {

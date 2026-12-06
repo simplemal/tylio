@@ -173,6 +173,19 @@ final class PageTest extends TestCase
         $this->assertStringContainsString('font-size:clamp(1rem, 2vw + 0.5rem, max(2rem, 4vh))', $css);
     }
 
+    public function test_visual_layout_containers_survive_sanitising(): void
+    {
+        [$renderer] = $this->renderer();
+        $html = (new PageContent($renderer))->render([
+            ['type' => 'visual', 'html' => '<section class="pz-section c-s"><div class="pz-stack pz-row pz-m-col pz-w-fill c-r"><div class="pz-shape pz-over pz-hide-m c-o"></div><div class="pz-text pz-w-fill pz-h-fill c-t"><p>A</p></div></div></section>',
+             'css' => '.c-r{--pz-min:340px;--pz-grow:3;--pz-basis:calc(33.33% - 12px);gap:32px clamp(32px,5vw,72px);justify-content:space-between} .c-o{--pz-inset:-6% 12% 30% 12%} @media (max-width: 767px){.c-t{order:-1}}'],
+        ]);
+        $this->assertStringContainsString('<div class="pz-stack pz-row pz-m-col pz-w-fill c-r"><div class="pz-shape pz-over pz-hide-m c-o"></div>', $html);
+        $this->assertStringContainsString('#pz .c-r{--pz-min:340px;--pz-grow:3;--pz-basis:calc(33.33% - 12px);gap:32px clamp(32px,5vw,72px);justify-content:space-between}', $html);
+        $this->assertStringContainsString('#pz .c-o{--pz-inset:-6% 12% 30% 12%}', $html);
+        $this->assertStringContainsString('@media (max-width: 767px){#pz .c-t{order:-1}}', $html);
+    }
+
     public function test_visual_button_icons_are_restricted(): void
     {
         [$renderer] = $this->renderer();

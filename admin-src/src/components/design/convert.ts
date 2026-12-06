@@ -1,10 +1,14 @@
 import { generateHTML, type JSONContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import type { PageBlock, RichDoc } from '../../types'
-import { DESKTOP_MEDIA } from './setup'
 
-const SPAN: Record<string, [number, number]> = { text: [5, 21], wide: [3, 23], full: [1, 25] }
-const IMAGE_SPAN: Record<string, number> = { s: 6, m: 10 }
+type Width = 'text' | 'wide' | 'full'
+type Align = 'left' | 'center' | 'right'
+
+const MAX: Record<Width, string> = { text: '760px', wide: '1100px', full: '' }
+const IMAGE_WIDTH: Record<string, string> = { s: '320px', m: '560px' }
+const SELF: Record<Align, string> = { left: '', center: 'align-self:center;', right: 'align-self:flex-end;' }
+const JUSTIFY: Record<Align, string> = { left: '', center: 'justify-content:center;', right: 'justify-content:flex-end;' }
 
 const esc = (s: unknown) =>
   String(s ?? '')
@@ -41,7 +45,6 @@ class Builder {
   sections: string[] = []
   css: string[] = []
   private items: string[] = []
-  private row = 1
   private n = 0
 
   private cls(): string {
@@ -49,27 +52,21 @@ class Builder {
     return `c-${Date.now().toString(36).slice(-4)}${this.n.toString(36).padStart(3, '0')}`
   }
 
-  add(html: (cls: string) => string, c1: number, c2: number, extra = '', span = 1) {
+  add(html: (cls: string) => string, style = '') {
     const cls = this.cls()
     this.items.push(html(cls))
-    this.css.push(`@media ${DESKTOP_MEDIA}{.${cls}{grid-column:${c1} / ${c2};grid-row:${this.row} / ${this.row + span};}}`)
-    if (extra) this.css.push(`.${cls}{${extra}}`)
+    if (style) this.css.push(`.${cls}{${style}}`)
   }
 
-  next(rows = 1) {
-    this.row += rows
-  }
-
-  mark() {
-    return { at: this.items.length, row: this.row }
-  }
-
-  backdrop(m: { at: number; row: number }, c1: number, c2: number, style: string) {
-    if (this.row === m.row) return
-    const cls = this.cls()
-    this.items.splice(m.at, 0, `<div class="pz-shape ${cls}"></div>`)
-    this.css.push(`@media ${DESKTOP_MEDIA}{.${cls}{grid-column:${c1} / ${c2};grid-row:${m.row} / ${this.row};}}`)
-    this.css.push(`.${cls}{${style}}`)
+  wrap(classes: string, style: string, fill: () => void) {
+    const outer = this.items
+    this.items = []
+    fill()
+    const inner = this.items
+    this.items = outer
+    if (!inner.length) return false
+    this.add((cls) => `<div class="pz-stack ${classes} ${cls}">${inner.join('')}</div>`, style)
+    return true
   }
 
   flush(sectionStyle = '') {
@@ -78,19 +75,20 @@ class Builder {
     if (sectionStyle) this.css.push(`.${cls}{${sectionStyle}}`)
     this.sections.push(`<section class="pz-section ${cls}">${this.items.join('')}</section>`)
     this.items = []
-    this.row = 1
   }
 }
 
-function text(b: Builder, html: string, c1: number, c2: number, align: string) {
+function text(b: Builder, html: string, width: Width, align: Align) {
   if (!html) return
-  b.add((cls) => `<div class="pz-text ${cls}">${html}</div>`, c1, c2, align !== 'left' ? `text-align:${align};` : '')
-  b.next()
+  const ta = align !== 'left' ? `text-align:${align};` : ''
+  if (width === 'text' && align !== 'left') b.add((cls) => `<div class="pz-text pz-w-fixed ${cls}">${html}</div>`, `width:${MAX.text};${SELF[align]}${ta}`)
+  else b.add((cls) => `<div class="pz-text pz-w-fill ${cls}">${html}</div>`, `${MAX[width] ? `max-width:${MAX[width]};` : ''}${ta}`)
 }
 
-function image(b: Builder, src: string | undefined, alt: string | undefined, c1: number, c2: number, contain = false, square = false) {
+function image(b: Builder, src: string | undefined, alt: string | undefined, style: string, extraClass = '', contain = false, square = false) {
   if (!src) return false
-  b.add((cls) => `<div class="pz-image ${cls}"><img src="${esc(src)}" alt="${esc(alt)}"></div>`, c1, c2, (contain ? '--pz-fit:contain;' : '') + (square ? '--pz-ar:1 / 1;' : ''))
+  const own = (contain ? '--pz-fit:contain;' : '') + (square ? '--pz-ar:1 / 1;' : '')
+  b.add((cls) => `<div class="pz-image${extraClass ? ` ${extraClass}` : ''} ${cls}"><img src="${esc(src)}" alt="${esc(alt)}"></div>`, style + own)
   return true
 }
 
@@ -101,92 +99,78 @@ const BACKGROUNDS: Record<string, string> = {
 }
 
 function block(b: Builder, x: PageBlock) {
-  const width = x.layout?.width ?? (['gallery', 'media_text', 'columns', 'video', 'group'].includes(x.type) ? 'wide' : 'text')
-  const align = x.layout?.align ?? 'left'
-  const [c1, c2] = SPAN[width] ?? SPAN.text
+  const width = (x.layout?.width ?? (['gallery', 'media_text', 'columns', 'video', 'group'].includes(x.type) ? 'wide' : 'text')) as Width
+  const align = (x.layout?.align ?? 'left') as Align
   const bg = x.type !== 'group' ? BACKGROUNDS[x.layout?.background ?? ''] : undefined
-  if (!bg) return content(b, x, c1, c2, align)
-  const m = b.mark()
-  b.next()
-  const inner = c2 - c1 > 4 ? [c1 + 1, c2 - 1] : [c1, c2]
-  const before = b.mark()
-  content(b, x, inner[0], inner[1], align)
-  if (b.mark().row === before.row) return
-  b.next()
-  b.backdrop(m, c1, c2, `${bg}border-radius:14px;z-index:0;`)
+  if (!bg) return content(b, x, MAX[width] ? width : 'full', align)
+  b.wrap('pz-col pz-w-fill', `${bg}padding:clamp(24px,4vw,40px);border-radius:14px;${MAX[width] ? `max-width:${MAX[width]};` : ''}`, () => content(b, x, 'full', align))
 }
 
-function content(b: Builder, x: PageBlock, c1: number, c2: number, align: string) {
+function content(b: Builder, x: PageBlock, width: Width, align: Align) {
+  const max = MAX[width] ? `max-width:${MAX[width]};` : ''
   switch (x.type) {
     case 'heading': {
       const level = x.level && x.level >= 1 && x.level <= 4 ? x.level : 2
-      if (x.text?.trim()) text(b, `<h${level}>${esc(x.text.trim())}</h${level}>`, c1, c2, align)
+      if (x.text?.trim()) text(b, `<h${level}>${esc(x.text.trim())}</h${level}>`, width, align)
       return
     }
     case 'text':
-      return text(b, rich(x.doc), c1, c2, align)
+      return text(b, rich(x.doc), width, align)
     case 'markdown':
-      return text(b, markdown(x.md), c1, c2, align)
+      return text(b, markdown(x.md), width, align)
     case 'quote':
       if (!x.text?.trim()) return
-      return text(b, `<blockquote><p>${esc(x.text.trim()).replace(/\n/g, '<br>')}</p>${x.cite?.trim() ? `<cite>${esc(x.cite.trim())}</cite>` : ''}</blockquote>`, c1, c2, align)
+      return text(b, `<blockquote><p>${esc(x.text.trim()).replace(/\n/g, '<br>')}</p>${x.cite?.trim() ? `<cite>${esc(x.cite.trim())}</cite>` : ''}</blockquote>`, width, align)
     case 'code':
       if (!x.code?.trim()) return
-      return text(b, `<pre><code>${esc(x.code.trimEnd())}</code></pre>`, c1, c2, 'left')
+      return text(b, `<pre><code>${esc(x.code.trimEnd())}</code></pre>`, width, 'left')
     case 'image': {
-      const w = IMAGE_SPAN[x.size ?? 'l'] ?? c2 - c1
-      const start = align === 'center' ? Math.round((c1 + c2 - w) / 2) : align === 'right' ? c2 - w : c1
-      if (!image(b, x.src, x.alt, start, start + w, x.frame === false)) return
-      b.next()
-      if (x.caption?.trim()) text(b, `<p>${esc(x.caption.trim())}</p>`, start, start + w, align)
+      const fixed = IMAGE_WIDTH[x.size ?? 'l']
+      const style = fixed ? `width:${fixed};${SELF[align]}` : max
+      if (!image(b, x.src, x.alt, style, fixed ? 'pz-w-fixed' : '', x.frame === false)) return
+      if (x.caption?.trim()) text(b, `<p>${esc(x.caption.trim())}</p>`, width, align)
       return
     }
     case 'gallery': {
       const imgs = (x.images ?? []).filter((i) => i.src)
+      if (!imgs.length) return
       const cols = x.cols && x.cols >= 2 && x.cols <= 4 ? x.cols : 3
-      const step = Math.floor((c2 - c1) / cols)
-      imgs.forEach((img, i) => {
-        const col = i % cols
-        image(b, img.src, img.alt, c1 + col * step, c1 + (col + 1) * step, false, true)
-        if (col === cols - 1 || i === imgs.length - 1) b.next()
+      b.wrap('pz-row pz-w-fill', `gap:12px;${max}`, () => {
+        for (const img of imgs) image(b, img.src, img.alt, `--pz-basis:calc(${Math.floor(10000 / cols) / 100}% - 12px);--pz-min:160px;`, '', false, true)
       })
       return
     }
     case 'media_text': {
-      const mid = Math.round((c1 + c2) / 2)
       const html = rich(x.doc)
       const right = x.side === 'right'
-      const hasImg = image(b, x.src, x.alt, right ? mid : c1, right ? c2 : mid, x.frame === false)
-      if (html) b.add((cls) => `<div class="pz-text ${cls}">${html}</div>`, hasImg ? (right ? c1 : mid) : c1, hasImg ? (right ? mid : c2) : c2, 'align-self:center;')
-      if (hasImg || html) b.next()
+      b.wrap('pz-row pz-w-fill', `align-items:center;gap:32px clamp(24px,4vw,56px);${max}`, () => {
+        const pic = () => image(b, x.src, x.alt, '--pz-min:280px;', '', x.frame === false)
+        if (!right) pic()
+        if (html) b.add((cls) => `<div class="pz-text pz-w-fill ${cls}">${html}</div>`, '--pz-min:260px;')
+        if (right) pic()
+      })
       return
     }
     case 'columns': {
       const cols = (x.columns ?? []).slice(0, 3)
       if (cols.length < 2) return
-      const step = Math.floor((c2 - c1) / cols.length)
-      cols.forEach((col, i) => {
-        const html = rich(col.doc)
-        if (html) b.add((cls) => `<div class="pz-text ${cls}">${html}</div>`, c1 + i * step, i === cols.length - 1 ? c2 : c1 + (i + 1) * step)
+      b.wrap('pz-row pz-w-fill', `gap:24px clamp(20px,3vw,40px);${max}`, () => {
+        for (const col of cols) {
+          const html = rich(col.doc)
+          if (html) b.add((cls) => `<div class="pz-text pz-w-fill ${cls}">${html}</div>`)
+        }
       })
-      b.next()
       return
     }
     case 'buttons': {
       const items = (x.items ?? []).filter((i) => i.label?.trim() && i.url?.trim())
-      const total = Math.min(items.length * 6, c2 - c1)
-      const first = align === 'center' ? Math.round((c1 + c2 - total) / 2) : align === 'right' ? c2 - total : c1
-      items.forEach((it, i) => {
-        const start = first + i * 6
-        const external = /^https?:\/\//i.test(it.url)
-        b.add(
-          (cls) => `<a class="pz-btn${it.style === 'ghost' ? ' pz-btn--ghost' : ''} ${cls}" href="${esc(it.url)}"${external ? ' target="_blank"' : ''}>${esc(it.label.trim())}</a>`,
-          start,
-          Math.min(start + 6, 25),
-          items.length === 1 && align !== 'left' ? `justify-self:${align === 'center' ? 'center' : 'end'};` : '',
-        )
+      if (!items.length) return
+      b.wrap('pz-row pz-w-fill', `gap:12px;${JUSTIFY[align]}${max}`, () => {
+        for (const it of items) {
+          const external = /^https?:\/\//i.test(it.url)
+          b.add((cls) => `<a class="pz-btn${it.style === 'ghost' ? ' pz-btn--ghost' : ''} ${cls}" href="${esc(it.url)}"${external ? ' target="_blank"' : ''}>${esc(it.label.trim())}</a>`)
+        }
       })
-      if (items.length) b.next()
       return
     }
     case 'video': {
@@ -195,14 +179,12 @@ function content(b: Builder, x: PageBlock, c1: number, c2: number, align: string
       const vm = /vimeo\.com\/(?:video\/)?(\d+)/.exec(url)
       const src = yt ? `https://www.youtube-nocookie.com/embed/${yt[1]}` : vm ? `https://player.vimeo.com/video/${vm[1]}` : ''
       if (!src) return
-      b.add((cls) => `<div class="pz-embed ${cls}"><iframe src="${src}" title="${esc(x.caption || 'Video')}" allowfullscreen></iframe></div>`, c1, c2)
-      b.next()
-      if (x.caption?.trim()) text(b, `<p>${esc(x.caption.trim())}</p>`, c1, c2, align)
+      b.add((cls) => `<div class="pz-embed ${cls}"><iframe src="${src}" title="${esc(x.caption || 'Video')}" allowfullscreen></iframe></div>`, max)
+      if (x.caption?.trim()) text(b, `<p>${esc(x.caption.trim())}</p>`, width, align)
       return
     }
     case 'separator':
-      b.add((cls) => `<hr class="pz-line ${cls}">`, c1, c2)
-      b.next()
+      b.add((cls) => `<hr class="pz-line ${cls}">`, max)
       return
     case 'group': {
       b.flush()

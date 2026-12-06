@@ -6,6 +6,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.16.0 — 2026-12-06
+
+### Changed — editor visuale: contenitori automatici al posto della griglia
+
+- La griglia a 24 colonne è stata eliminata, dall'editor e dalla pagina pubblica. Gli elementi stanno in **sezioni** e **contenitori** che li dispongono in riga o in colonna e li mandano a capo da soli: le larghezze intermedie e il mobile funzionano senza correzioni a mano e toccare un elemento non sposta più gli altri.
+- Nuovo pannello **Disposizione** su sezioni e contenitori: direzione (in riga / in colonna), direzione su mobile, a capo, allineamento a 9 punti, distribuzione dello spazio, spazio fra gli elementi; per le sezioni anche larghezza del contenuto e altezza minima.
+- Nuovo pannello **Dimensione** su ogni elemento: larghezza e altezza Adatta / Riempi / Fissa (anche con valore fluido), minima prima di andare a capo e peso negli elementi in riga, larghezza massima, altezza minima, allineamento nel contenitore, posizione nel flusso o **sovrapposta** (decorazioni dietro agli altri elementi).
+- Sezione **Mobile**: ordine (normale, per primo, per ultimo) e "Nascondi su desktop / su mobile". Gli elementi nascosti si ritrovano in Livelli e, selezionati, appaiono in trasparenza.
+- **Trascinamento** riscritto: si sposta un elemento trascinandolo (o con la maniglia della barra) dentro, fuori o fra i contenitori, con una linea che mostra dove andrà; Esc annulla.
+- **Maniglie** laterali e inferiore per fissare larghezza e altezza; il doppio clic su una maniglia torna alla misura automatica.
+- **Raggruppa** (⌘G) mette gli elementi selezionati (Maiusc+clic) in un contenitore in riga; **Separa** (⇧⌘G) lo toglie lasciando gli elementi al loro posto. Nella barra dell'elemento: seleziona il contenitore, separa, duplica, elimina.
+- Aggiungi inserisce dopo l'elemento selezionato o dentro il contenitore selezionato; Duplica seleziona la copia.
+- In Livelli ogni voce mostra un estratto del contenuto (titolo della sezione, testo, etichetta del pulsante, testo alternativo dell'immagine).
+- La conversione da pagina a blocchi e Importa HTML producono sezioni e contenitori.
+
+### Files
+
+- `tylio/app/Templates/public.css`, `tylio/admin-src/src/components/design/{layout,drag,setup,convert}.ts`, `tylio/admin-src/src/components/design/{LayoutPanel,CssField}.vue`, `tylio/admin-src/src/views/DesignPage.vue`, `tylio/admin-src/src/locales/{it,en}.json`, `tylio/tests/Unit/PageTest.php`; eliminato `grid.ts`
+
 ## v0.15.3 — 2026-12-06
 
 ### Fixed — editor visuale
