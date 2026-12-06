@@ -1,3 +1,4 @@
+  <script>(()=>{const r=document.documentElement,f=()=>r.style.setProperty('--pz-sb',Math.max(0,window.innerWidth-r.clientWidth)+'px');f();if(window.ResizeObserver)new ResizeObserver(f).observe(r);else window.addEventListener('resize',f)})()</script>
   <script>
     // ===== Live preview: receive the theme from the admin via postMessage =====
     // Used by the iframe in the Theme editor: no reload needed.

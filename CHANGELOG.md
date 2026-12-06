@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.16.2 — 2026-12-06
+
+### Fixed — pagina pubblica
+
+- Le pagine visuali a tutta larghezza non finiscono più sotto la barra di scorrimento verticale: prima, dove la barra occupa spazio (per esempio su Windows), il contenuto era spostato di metà barra e il bordo destro restava nascosto.
+
+### Files
+
+- `tylio/app/Templates/public.css`, `tylio/app/Templates/partials/scripts.php`
+
 ## v0.16.1 — 2026-12-06
 
 ### Added — editor visuale

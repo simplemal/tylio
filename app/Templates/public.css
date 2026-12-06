@@ -1438,7 +1438,7 @@ a{color:inherit;text-decoration:none}
 
 .m-tile--page:has(.m-page--visual){padding:0}
 .m-page--visual{display:block}
-.m-page--visual .pz,.pp--visual .pz{width:100vw;margin-inline:calc(50% - 50vw)}
+.m-page--visual .pz,.pp--visual .pz{width:calc(100vw - var(--pz-sb,0px));margin-inline:calc(50% - 50vw + var(--pz-sb,0px) / 2)}
 body:has(.pz){overflow-x:clip}
 .pz{--pz-width:1200px;position:relative;color:var(--text);font-family:var(--font-body,inherit)}
 .pz .pz-section{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:28px;padding:clamp(56px,7vw,96px) max(5vw,calc((100% - var(--pz-width)) / 2));background-size:cover;background-position:center}
