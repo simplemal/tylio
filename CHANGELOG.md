@@ -6,6 +6,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.15.2 — 2026-12-06
+
+### Fixed — editor visuale
+
+- Le immagini spostate nella griglia non perdono più le proporzioni: prima ogni spostamento le rendeva alte quanto le righe che occupano, e su mobile, con righe vuote da 24 px, una foto larga tutta la colonna diventava alta 160 px e si rimpiccioliva. Ora l'altezza diventa libera solo quando la si cambia con le maniglie.
+- Nuovo comando "Altezza" nelle opzioni dell'immagine: "Proporzioni foto" (l'altezza segue larghezza e proporzioni) oppure "Libera" (alta quanto le righe della griglia). Vale per la vista attuale, desktop o mobile, e serve anche a sistemare le immagini già spostate.
+- Nello Stile il valore "Automatico (…)" mostra il nome dell'opzione in italiano invece della parola CSS: niente più "Automatico (auto)" in un caso e "Automatico (stretch)" in un altro, ma "Automatico" oppure "Automatico (Riempi)".
+
+### Files
+
+- `tylio/admin-src/src/components/design/grid.ts`, `tylio/admin-src/src/components/design/setup.ts`, `tylio/admin-src/src/views/DesignPage.vue`, `tylio/admin-src/src/locales/{it,en}.json`
+
 ## v0.15.1 — 2026-12-06
 
 ### Changed — editor visuale

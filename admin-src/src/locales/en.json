@@ -1217,6 +1217,11 @@
       "now": "At the current screen ({w} px) it is {v}.",
       "invalid": "Not a valid expression for this property.",
       "fixed": "Use a fixed value"
-    }
+    },
+    "height": "Height",
+    "heightRatio": "Photo ratio",
+    "heightFree": "Free",
+    "heightRatioHint": "Height follows the width and the image proportions",
+    "heightFreeHint": "Height is that of the grid rows it covers"
   }
 }

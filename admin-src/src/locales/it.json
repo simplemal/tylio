@@ -1217,6 +1217,11 @@
       "now": "Con lo schermo attuale ({w} px) vale {v}.",
       "invalid": "Espressione non valida per questa proprietà.",
       "fixed": "Usa valore fisso"
-    }
+    },
+    "height": "Altezza",
+    "heightRatio": "Proporzioni foto",
+    "heightFree": "Libera",
+    "heightRatioHint": "L'altezza segue la larghezza e le proporzioni dell'immagine",
+    "heightFreeHint": "L'altezza è quella delle righe della griglia che occupa"
   }
 }

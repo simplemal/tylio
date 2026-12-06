@@ -76,10 +76,20 @@ export function mediaFor(editor: Editor) {
   return editor.getDevice() === 'mobile' ? MOBILE_MEDIA : DESKTOP_MEDIA
 }
 
-function placementStyle(c: Component, p: Placement): Record<string, string> {
-  const style: Record<string, string> = { 'grid-column': `${p.c1} / ${p.c2}`, 'grid-row': `${p.r1} / ${p.r2}` }
-  if (hasClass(c, 'pz-image') || hasClass(c, 'pz-embed')) style['aspect-ratio'] = 'auto'
-  return style
+function placementStyle(p: Placement): Record<string, string> {
+  return { 'grid-column': `${p.c1} / ${p.c2}`, 'grid-row': `${p.r1} / ${p.r2}` }
+}
+
+function heightStyle(c: Component, start: Placement, p: Placement): Record<string, string> {
+  const media = hasClass(c, 'pz-image') || hasClass(c, 'pz-embed')
+  return media && p.r2 - p.r1 !== start.r2 - start.r1 ? { 'aspect-ratio': 'auto' } : {}
+}
+
+export function setFreeHeight(editor: Editor, c: Component, free: boolean, media = mediaFor(editor)) {
+  const cls = ensureClass(editor, c)
+  if (!cls) return
+  editor.Css.setRule(`.${cls}`, { 'aspect-ratio': free ? 'auto' : 'var(--pz-ar, 4 / 3)' }, { atRuleType: 'media', atRuleParams: media, addStyles: true } as never)
+  editor.trigger('pz:placement', c)
 }
 
 function fillStyle(c: Component, start: Placement, p: Placement): Record<string, string> {
@@ -106,10 +116,10 @@ function writeFill(editor: Editor, c: Component, fill: Record<string, string>) {
   }
 }
 
-export function writePlacement(editor: Editor, c: Component, p: Placement, media = mediaFor(editor)) {
+export function writePlacement(editor: Editor, c: Component, p: Placement, media = mediaFor(editor), extra: Record<string, string> = {}) {
   const cls = ensureClass(editor, c)
   if (!cls) return
-  editor.Css.setRule(`.${cls}`, placementStyle(c, p), { atRuleType: 'media', atRuleParams: media, addStyles: true } as never)
+  editor.Css.setRule(`.${cls}`, { ...placementStyle(p), ...extra }, { atRuleType: 'media', atRuleParams: media, addStyles: true } as never)
   editor.trigger('pz:placement', c)
 }
 
@@ -371,7 +381,7 @@ export function attachGrid(editor: Editor, onChange: () => void) {
       if (handle.includes('s')) p.r2 = Math.max(start.r2 + step(g.rows.ends, rect.bottom, dy), start.r1 + 1)
     }
     drag.current = p
-    const st = { ...placementStyle(drag.comp, p), ...(handle === 'move' ? {} : fillStyle(drag.comp, start, p)) }
+    const st = { ...placementStyle(p), ...(handle === 'move' ? {} : { ...fillStyle(drag.comp, start, p), ...heightStyle(drag.comp, start, p) }) }
     for (const [k, v] of Object.entries(st)) drag.el.style.setProperty(k, v)
   }
 
@@ -388,7 +398,7 @@ export function attachGrid(editor: Editor, onChange: () => void) {
     const changed = current.c1 !== start.c1 || current.c2 !== start.c2 || current.r1 !== start.r1 || current.r2 !== start.r2
     if (commit && changed) {
       if (drag0.handle !== 'move') writeFill(editor, comp, fillStyle(comp, start, current))
-      writePlacement(editor, comp, current)
+      writePlacement(editor, comp, current, mediaFor(editor), drag0.handle === 'move' ? {} : heightStyle(comp, start, current))
       if (drag0.handle.includes('s')) for (const o of pushDown(start, current, others)) writePlacement(editor, o.comp, o.p)
       onChange()
     }

@@ -30,7 +30,7 @@ import {
   type TextLinkRequest,
 } from '../components/design/setup'
 import { joinClamp, splitClamp, type ClampParts } from '../components/design/fluid'
-import { attachGrid, clearPlacement, placeBelow, placeNew } from '../components/design/grid'
+import { attachGrid, clearPlacement, placeBelow, placeNew, setFreeHeight } from '../components/design/grid'
 import { blocksToVisual } from '../components/design/convert'
 
 const { t } = useI18n()
@@ -113,6 +113,7 @@ const sel = computed(() => {
     src: img ? String(img.get('src') ?? '') : '',
     alt: img ? String(img.getAttributes().alt ?? '') : '',
     fit: styleOf(c, '--pz-fit') || 'cover',
+    freeHeight: hasClass(c, 'pz-image') && freeHeightOf(c),
     anchor: String(c.get('attributes')?.id ?? ''),
     tip: String(c.getAttributes().title ?? ''),
     ...buttonIcon(c),
@@ -393,6 +394,7 @@ function setDevice(d: 'desktop' | 'mobile') {
   frameWidth.value = d === 'mobile' ? MOBILE_WIDTH : null
   editor.value?.setDevice(d)
   applyWidth()
+  setTimeout(() => selVersion.value++, 350)
 }
 
 function resetWidth() {
@@ -454,6 +456,20 @@ function setButtonStyle(ghost: boolean) {
   if (!c) return
   if (ghost) c.addClass('pz-btn--ghost')
   else c.removeClass('pz-btn--ghost')
+  bump()
+}
+
+function freeHeightOf(c: Component) {
+  const el = c.getEl()
+  const win = el?.ownerDocument.defaultView
+  return !!el && !!win && win.getComputedStyle(el).aspectRatio === 'auto'
+}
+
+function setHeightMode(free: boolean) {
+  const ed = editor.value
+  const c = selected.value
+  if (!ed || !c) return
+  setFreeHeight(ed, c, free, device.value === 'mobile' ? MOBILE_MEDIA : DESKTOP_MEDIA)
   bump()
 }
 
@@ -750,6 +766,13 @@ const placeholder = PLACEHOLDER_IMG
                   <div class="dz-seg dz-seg--full">
                     <button type="button" :class="{ 'is-on': sel.fit === 'cover' }" @click="setFit('cover')">{{ t('design.fitCover') }}</button>
                     <button type="button" :class="{ 'is-on': sel.fit === 'contain' }" @click="setFit('contain')">{{ t('design.fitContain') }}</button>
+                  </div>
+                </div>
+                <div class="dz-field">
+                  <span>{{ t('design.height') }}</span>
+                  <div class="dz-seg dz-seg--full">
+                    <button type="button" :class="{ 'is-on': !sel.freeHeight }" :title="t('design.heightRatioHint')" @click="setHeightMode(false)">{{ t('design.heightRatio') }}</button>
+                    <button type="button" :class="{ 'is-on': sel.freeHeight }" :title="t('design.heightFreeHint')" @click="setHeightMode(true)">{{ t('design.heightFree') }}</button>
                   </div>
                 </div>
               </div>

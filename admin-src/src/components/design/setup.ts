@@ -683,6 +683,12 @@ export function applySiteStyles(doc: Document, site: SiteStyles) {
   doc.body.classList.add('pz')
 }
 
+const SAME_AS: Record<string, Record<string, string>> = {
+  'text-align': { start: 'left', end: 'right' },
+  'align-self': { 'flex-start': 'start', 'flex-end': 'end', 'self-start': 'start', 'self-end': 'end' },
+  'justify-self': { 'flex-start': 'start', 'flex-end': 'end', 'self-start': 'start', 'self-end': 'end', left: 'start', right: 'end' },
+}
+
 export function syncComputedDefaults(editor: Editor, root: HTMLElement | null, autoLabel: string) {
   const el = editor.getSelected()?.getEl()
   const win = el?.ownerDocument.defaultView
@@ -695,8 +701,14 @@ export function syncComputedDefaults(editor: Editor, root: HTMLElement | null, a
     const shown = name === 'font-family' ? value.split(',')[0].replace(/["']/g, '') : value
     const input = prop.querySelector<HTMLInputElement>('input[type="text"]')
     if (input) input.placeholder = shown
-    const empty = prop.querySelector<HTMLOptionElement>('select:not(.gjs-input-unit) option[value=""]')
-    if (empty) empty.textContent = shown ? `${autoLabel} (${shown})` : autoLabel
+    const select = prop.querySelector<HTMLSelectElement>('select:not(.gjs-input-unit)')
+    const empty = select?.querySelector<HTMLOptionElement>('option[value=""]')
+    if (select && empty) {
+      const key = SAME_AS[name]?.[shown] ?? shown
+      const match = Array.from(select.options).find((o) => o.value !== '' && o.value === key)
+      const label = match?.textContent?.trim() ?? (['auto', 'normal'].includes(shown) ? '' : shown)
+      empty.textContent = label ? `${autoLabel} (${label})` : autoLabel
+    }
     const swatch = prop.querySelector<HTMLElement>('.gjs-field-color-picker')
     if (swatch && input && !input.value) swatch.style.backgroundColor = value
   })
