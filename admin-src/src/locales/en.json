@@ -1208,13 +1208,14 @@
     "pageAccentReset": "Back to the site color",
     "pageAccentHelp": "Used by buttons, lines, text and tinted backgrounds on this page, instead of the theme's main color.",
     "fluid": {
-      "button": "Fluid value: changes with the screen width",
+      "button": "Fluid value: minimum, ideal and maximum in one expression",
       "title": "{prop}: fluid value",
-      "help": "Pick the value at two screen widths: in between it changes gradually, outside it stays at the nearest value. Useful for margins, padding and text that should shrink on smaller screens.",
-      "at": "With screen at",
-      "screenPx": "px",
-      "now": "At the current screen ({w} px) it is {v} px.",
-      "invalid": "The second width must be larger than the first.",
+      "help": "Written once for every width: clamp(minimum, ideal, maximum). The ideal usually depends on the screen (1vw = 1% of the width, 1vh = 1% of the height). Each of the three can be an expression, e.g. (100vw - 768px) * 0.7 + 30px, or use %, rem, em.",
+      "min": "Minimum",
+      "ideal": "Ideal",
+      "max": "Maximum",
+      "now": "At the current screen ({w} px) it is {v}.",
+      "invalid": "Not a valid expression for this property.",
       "fixed": "Use a fixed value"
     }
   }

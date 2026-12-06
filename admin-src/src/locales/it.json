@@ -1208,13 +1208,14 @@
     "pageAccentReset": "Torna al colore del sito",
     "pageAccentHelp": "Lo usano pulsanti, linee, scritte e sfondi in tinta di questa pagina, al posto del colore principale del tema.",
     "fluid": {
-      "button": "Valore fluido: cambia con la larghezza dello schermo",
+      "button": "Valore fluido: minimo, ideale e massimo in un'unica espressione",
       "title": "{prop}: valore fluido",
-      "help": "Scegli il valore a due larghezze di schermo: in mezzo cambia gradualmente, fuori resta fermo al valore più vicino. Utile per margini, spazi interni e testi che devono stringersi sugli schermi più piccoli.",
-      "at": "Con schermo a",
-      "screenPx": "px",
-      "now": "Con lo schermo attuale ({w} px) vale {v} px.",
-      "invalid": "La seconda larghezza deve essere maggiore della prima.",
+      "help": "Si scrive una volta per tutte le larghezze: clamp(minimo, ideale, massimo). L'ideale di solito dipende dallo schermo (1vw = 1% della larghezza, 1vh = 1% dell'altezza). Ognuno dei tre può essere un'espressione, per esempio (100vw - 768px) * 0.7 + 30px, oppure usare %, rem, em.",
+      "min": "Minimo",
+      "ideal": "Ideale",
+      "max": "Massimo",
+      "now": "Con lo schermo attuale ({w} px) vale {v}.",
+      "invalid": "Espressione non valida per questa proprietà.",
       "fixed": "Usa valore fisso"
     }
   }

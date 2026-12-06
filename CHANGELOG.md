@@ -6,6 +6,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.15.1 — 2026-12-06
+
+### Changed — editor visuale
+
+- Valore fluido (pulsante ↔ nello Stile): ora si scrive direttamente come `clamp(minimo, ideale, massimo)`, un'unica espressione valida per tutte le larghezze, con tre campi liberi. Ognuno accetta un'espressione con px, %, vw, vh, rem, em, `calc()`, `min()`, `max()`, per esempio ideale `(100vw - 768px) * 0.62 + 25px`. La finestra mostra l'espressione risultante e quanto vale con la larghezza attuale; un'espressione non valida non si può confermare. Il campo mostra il chip "minimo…massimo". Le due larghezze di riferimento non ci sono più.
+- Il pulsante ↔ c'è anche su interlinea e spaziatura lettere.
+
+### Files
+
+- `tylio/admin-src/src/components/design/fluid.ts`, `tylio/admin-src/src/components/design/setup.ts`, `tylio/admin-src/src/views/DesignPage.vue`, `tylio/admin-src/src/locales/{it,en}.json`, `tylio/tests/Unit/PageTest.php`
+
 ## v0.15.0 — 2026-12-06
 
 ### Added — editor visuale

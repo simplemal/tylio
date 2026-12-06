@@ -1,6 +1,6 @@
 import grapesjs, { type Component, type Editor, type Selector } from 'grapesjs'
 import { parseCss } from './css'
-import { parseFluid, type FluidSpec } from './fluid'
+import { shortClamp, splitClamp } from './fluid'
 
 export const ICONIFY_SCRIPT = 'https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js'
 export const DESKTOP_MEDIA = '(min-width: 768px)'
@@ -439,6 +439,8 @@ export function createDesignEditor({ t, mounts, project, html, css }: DesignInit
 
 export const FLUID_PROPS = [
   'font-size',
+  'line-height',
+  'letter-spacing',
   'padding-top',
   'padding-right',
   'padding-bottom',
@@ -461,6 +463,7 @@ export interface FluidRequest {
   value: string
   computed: number
   apply: (value: string) => void
+  measure: (value: string) => string | null
 }
 
 function fluidFields(editor: Editor, root: HTMLElement, t: T) {
@@ -475,6 +478,19 @@ function fluidFields(editor: Editor, root: HTMLElement, t: T) {
       value: String(styleOf()[prop] ?? ''),
       computed: Number.isFinite(computed) ? computed : 0,
       apply: (value) => editor.StyleManager.addStyleTargets({ [prop]: value }, {}),
+      measure: (value) => {
+        const host = target?.parentElement
+        const win = host?.ownerDocument.defaultView
+        if (!host || !win || !win.CSS.supports(prop, value)) return null
+        const probe = host.ownerDocument.createElement('div')
+        probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none'
+        probe.style.setProperty(prop, value)
+        host.appendChild(probe)
+        const out = win.getComputedStyle(probe).getPropertyValue(prop)
+        probe.remove()
+        const px = out.match(/^(-?\d*\.?\d+)px$/)
+        return px ? `${Math.round(parseFloat(px[1]) * 10) / 10} px` : out || null
+      },
     }
     editor.trigger('pz:fluid', req)
   }
@@ -498,11 +514,15 @@ function fluidFields(editor: Editor, root: HTMLElement, t: T) {
         })
         el.appendChild(btn)
       }
-      const spec: FluidSpec | null = parseFluid(String(style[prop] ?? ''))
-      el.classList.toggle('is-fluid', !!spec)
-      btn.innerHTML = spec
-        ? `<iconify-icon icon="lucide:move-horizontal" width="12"></iconify-icon><span>${spec.v1}→${spec.v2}px</span>`
-        : '<iconify-icon icon="lucide:move-horizontal" width="12"></iconify-icon>'
+      const parts = splitClamp(String(style[prop] ?? ''))
+      el.classList.toggle('is-fluid', !!parts)
+      const icon = '<iconify-icon icon="lucide:move-horizontal" width="12"></iconify-icon>'
+      btn.innerHTML = icon
+      if (parts) {
+        const span = document.createElement('span')
+        span.textContent = shortClamp(parts)
+        btn.appendChild(span)
+      }
     })
   }
   const schedule = () => {

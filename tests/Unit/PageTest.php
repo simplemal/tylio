@@ -168,6 +168,9 @@ final class PageTest extends TestCase
         $css = \Tylio\Services\VisualContent::scopeCss('.c-a{padding-left:clamp(24px, calc(71.988vw - 528.87px), 263px);margin-right:clamp(-40px, calc(-5.8594vw + 35px), -10px)}');
         $this->assertStringContainsString('padding-left:clamp(24px, calc(71.988vw - 528.87px), 263px)', $css);
         $this->assertStringContainsString('margin-right:clamp(-40px, calc(-5.8594vw + 35px), -10px)', $css);
+        $css = \Tylio\Services\VisualContent::scopeCss('.c-b{padding-left:clamp(25px, (100vw - 768px) * 0.62 + 25px, 230px);font-size:clamp(1rem, 2vw + 0.5rem, max(2rem, 4vh))}');
+        $this->assertStringContainsString('padding-left:clamp(25px, (100vw - 768px) * 0.62 + 25px, 230px)', $css);
+        $this->assertStringContainsString('font-size:clamp(1rem, 2vw + 0.5rem, max(2rem, 4vh))', $css);
     }
 
     public function test_visual_button_icons_are_restricted(): void

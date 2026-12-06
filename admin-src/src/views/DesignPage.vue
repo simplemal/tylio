@@ -29,7 +29,7 @@ import {
   type FluidRequest,
   type TextLinkRequest,
 } from '../components/design/setup'
-import { fluidAt, fluidCss, parseFluid, type FluidSpec } from '../components/design/fluid'
+import { joinClamp, splitClamp, type ClampParts } from '../components/design/fluid'
 import { attachGrid, clearPlacement, placeBelow, placeNew } from '../components/design/grid'
 import { blocksToVisual } from '../components/design/convert'
 
@@ -64,7 +64,7 @@ const importHtml = ref('')
 const importMode = ref<'replace' | 'append'>('replace')
 const linkReq = shallowRef<TextLinkRequest | null>(null)
 const fluidReq = shallowRef<FluidRequest | null>(null)
-const fluid = ref<FluidSpec>({ w1: 768, v1: 0, w2: 1280, v2: 0 })
+const fluid = ref<ClampParts>(['', '', ''])
 const linkHref = ref('')
 const linkBlank = ref(false)
 const linkInput = ref<HTMLInputElement | null>(null)
@@ -497,40 +497,37 @@ function redo() {
   editor.value?.UndoManager.redo()
 }
 
-const fluidValid = computed(() => {
-  const { w1, v1, w2, v2 } = fluid.value
-  return [w1, v1, w2, v2].every((n) => typeof n === 'number' && Number.isFinite(n)) && w1 >= 200 && w2 > w1
-})
+const fluidCssValue = computed(() => (fluid.value.every((p) => p.trim()) ? joinClamp(fluid.value) : ''))
 const fluidWidth = ref(0)
-const fluidNow = computed(() => (fluidValid.value ? fluidAt(fluid.value, fluidWidth.value) : null))
+const fluidNow = computed(() => (fluidReq.value && fluidCssValue.value ? fluidReq.value.measure(fluidCssValue.value) : null))
 
 function openFluid(req: FluidRequest) {
   const frame = editor.value?.Canvas.getFrameEl()?.getBoundingClientRect().width
   fluidWidth.value = Math.round(frame || shownWidth.value)
-  const parsed = parseFluid(req.value)
-  if (parsed) {
-    fluid.value = parsed
+  const parts = splitClamp(req.value)
+  if (parts) {
+    fluid.value = parts
   } else {
     const px = req.value.trim().match(/^(-?\d*\.?\d+)px$/)
     const v = Math.round(px ? parseFloat(px[1]) : req.computed)
-    const mobile = device.value === 'mobile'
-    const now = fluidWidth.value
     const side = /^(padding|margin)-(left|right)$/.test(req.prop)
-    const factor = req.prop === 'font-size' ? 0.75 : side ? 0.2 : 0.6
-    fluid.value = { w1: mobile ? 360 : 768, v1: Math.round(v * factor), w2: mobile ? 767 : now >= 1000 ? now : 1280, v2: v }
+    const factor = req.prop === 'font-size' ? 0.75 : side ? 0.1 : 0.5
+    const ideal = fluidWidth.value ? Math.round((v / fluidWidth.value) * 10000) / 100 : 0
+    fluid.value = [`${Math.round(v * factor)}px`, `${ideal}vw`, `${v}px`]
   }
   fluidReq.value = req
 }
 
 function applyFluid() {
-  if (!fluidReq.value || !fluidValid.value) return
-  fluidReq.value.apply(fluidCss(fluid.value))
+  if (!fluidReq.value || !fluidNow.value) return
+  fluidReq.value.apply(fluidCssValue.value)
   fluidReq.value = null
 }
 
 function fixFluid() {
   if (!fluidReq.value) return
-  fluidReq.value.apply(fluidNow.value === null ? '' : `${fluidNow.value}px`)
+  const px = fluidNow.value?.match(/^(-?\d*\.?\d+) px$/)
+  fluidReq.value.apply(px ? `${px[1]}px` : '')
   fluidReq.value = null
 }
 
@@ -913,22 +910,19 @@ const placeholder = PLACEHOLDER_IMG
           <h2 class="font-display text-lg">{{ t('design.fluid.title', { prop: fluidReq.label }) }}</h2>
           <p class="text-sm text-ink-300">{{ t('design.fluid.help') }}</p>
           <div class="dz-fluid">
-            <span>{{ t('design.fluid.at') }}</span>
-            <label class="dz-fluid__in"><input v-model.number="fluid.w1" type="number" min="200" max="4000" step="1" /><i>{{ t('design.fluid.screenPx') }}</i></label>
-            <span>→</span>
-            <label class="dz-fluid__in"><input v-model.number="fluid.v1" type="number" step="any" /><i>px</i></label>
-            <span>{{ t('design.fluid.at') }}</span>
-            <label class="dz-fluid__in"><input v-model.number="fluid.w2" type="number" min="200" max="4000" step="1" /><i>{{ t('design.fluid.screenPx') }}</i></label>
-            <span>→</span>
-            <label class="dz-fluid__in"><input v-model.number="fluid.v2" type="number" step="any" /><i>px</i></label>
+            <label v-for="(key, i) in ['min', 'ideal', 'max']" :key="key" class="dz-fluid__row">
+              <span>{{ t(`design.fluid.${key}`) }}</span>
+              <input v-model="fluid[i]" type="text" spellcheck="false" autocomplete="off" />
+            </label>
           </div>
+          <code class="dz-fluid__css">{{ fluidCssValue || '—' }}</code>
           <p v-if="fluidNow !== null" class="text-sm">{{ t('design.fluid.now', { w: fluidWidth, v: fluidNow }) }}</p>
           <p v-else class="text-sm text-red-300">{{ t('design.fluid.invalid') }}</p>
           <div class="flex items-center gap-2">
             <button type="button" class="btn btn-ghost" :disabled="fluidNow === null" @click="fixFluid">{{ t('design.fluid.fixed') }}</button>
             <div class="ml-auto flex gap-2">
               <button type="button" class="btn btn-ghost" @click="fluidReq = null">{{ t('common.cancel') }}</button>
-              <button type="submit" class="btn btn-primary" :disabled="!fluidValid">{{ t('common.confirm') }}</button>
+              <button type="submit" class="btn btn-primary" :disabled="fluidNow === null">{{ t('common.confirm') }}</button>
             </div>
           </div>
         </form>
@@ -1384,33 +1378,33 @@ const placeholder = PLACEHOLDER_IMG
   pointer-events: none;
 }
 .dz-fluid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dz-fluid__row {
   display: grid;
-  grid-template-columns: auto 1fr auto 1fr;
+  grid-template-columns: 7.5rem 1fr;
   align-items: center;
-  gap: 8px 10px;
+  gap: 10px;
   font-size: 13px;
 }
-.dz-fluid__in {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: rgb(255 255 255 / 0.05);
-  border-radius: 8px;
-  padding: 0 8px;
-}
-.dz-fluid__in input {
+.dz-fluid__row input {
   width: 100%;
   min-width: 0;
-  background: transparent;
+  background: rgb(255 255 255 / 0.05);
   border: 0;
-  padding: 7px 0;
+  border-radius: 8px;
+  padding: 7px 9px;
   color: #fff;
+  font-family: ui-monospace, monospace;
+  font-size: 12.5px;
 }
-.dz-fluid__in i {
-  font-style: normal;
-  font-size: 11px;
+.dz-fluid__css {
+  display: block;
+  font-size: 11.5px;
   color: rgb(var(--ink-300-rgb));
-  white-space: nowrap;
+  word-break: break-all;
 }
 .dz .gjs-one-bg {
   background: transparent;
