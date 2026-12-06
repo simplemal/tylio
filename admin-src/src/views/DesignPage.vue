@@ -169,6 +169,7 @@ async function init() {
     site = site ?? (await sitePromise)
     const doc = ed.Canvas.getDocument()
     if (doc && site) applySiteStyles(doc, site)
+    readAccent()
   }
   ed.on('canvas:frame:load', paint)
   ed.on('load', () => {
@@ -331,9 +332,92 @@ function onMediaPick(m: MediaItem) {
   mediaTarget = null
 }
 
+const pageAccent = ref('')
+const siteAccent = ref('#000000')
+const ACCENT_RULE = ':root'
+
+function readAccent() {
+  const ed = editor.value
+  if (!ed) return
+  const style = (ed.Css.getRule(ACCENT_RULE)?.getStyle() ?? {}) as Record<string, string>
+  pageAccent.value = String(style['--accent'] ?? '')
+  const found = site?.inline.map((css) => /--accent\s*:\s*([^;}\s]+)/.exec(css)?.[1]).find(Boolean)
+  if (found) siteAccent.value = toHex(found)
+}
+
+function toHex(color: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(color)) return color
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (!ctx) return '#000000'
+  ctx.fillStyle = color
+  return /^#[0-9a-f]{6}$/i.test(ctx.fillStyle) ? ctx.fillStyle : '#000000'
+}
+
+function setPageAccent(value: string) {
+  const ed = editor.value
+  if (!ed) return
+  const v = value.trim()
+  const rule = ed.Css.getRule(ACCENT_RULE)
+  const style = { ...((rule?.getStyle() ?? {}) as Record<string, string>) }
+  delete style['--accent']
+  delete style['--acc']
+  if (v) Object.assign(style, { '--accent': v, '--acc': v })
+  if (rule) rule.setStyle(style)
+  else if (v) ed.Css.setRule(ACCENT_RULE, style)
+  pageAccent.value = v
+}
+
+const MOBILE_WIDTH = 390
+const frameWidth = ref<number | null>(null)
+const canvasWrap = ref<HTMLElement | null>(null)
+const canvasW = ref(0)
+const resizingWidth = ref(false)
+const shownWidth = computed(() => Math.min(frameWidth.value ?? canvasW.value, canvasW.value))
+const widthRange = computed(() => (device.value === 'mobile' ? [320, 767] : [768, Infinity]))
+let canvasObserver: ResizeObserver | null = null
+
+function applyWidth() {
+  const ed = editor.value
+  if (!ed) return
+  ed.Devices.get(device.value)?.set('width', frameWidth.value ? `${frameWidth.value}px` : '')
+  ;(ed.Canvas.getModel() as unknown as { updateDevice: () => void }).updateDevice()
+}
+
 function setDevice(d: 'desktop' | 'mobile') {
   device.value = d
+  frameWidth.value = d === 'mobile' ? MOBILE_WIDTH : null
   editor.value?.setDevice(d)
+  applyWidth()
+}
+
+function resetWidth() {
+  frameWidth.value = device.value === 'mobile' ? MOBILE_WIDTH : null
+  applyWidth()
+}
+
+function startWidthDrag(e: PointerEvent) {
+  const wrap = canvasWrap.value
+  if (!wrap || e.button !== 0) return
+  e.preventDefault()
+  const handle = e.currentTarget as HTMLElement
+  handle.setPointerCapture(e.pointerId)
+  resizingWidth.value = true
+  const move = (ev: PointerEvent) => {
+    const r = wrap.getBoundingClientRect()
+    const [min, max] = widthRange.value
+    const w = Math.round(Math.min(max, Math.max(min, Math.abs(ev.clientX - (r.left + r.width / 2)) * 2)))
+    frameWidth.value = device.value === 'desktop' && w >= r.width - 4 ? null : Math.min(w, Math.floor(r.width))
+    applyWidth()
+  }
+  const stop = () => {
+    resizingWidth.value = false
+    handle.removeEventListener('pointermove', move)
+    handle.removeEventListener('pointerup', stop)
+    handle.removeEventListener('pointercancel', stop)
+  }
+  handle.addEventListener('pointermove', move)
+  handle.addEventListener('pointerup', stop)
+  handle.addEventListener('pointercancel', stop)
 }
 
 function setAttr(name: string, value: string | null) {
@@ -497,10 +581,15 @@ onMounted(async () => {
   await nextTick()
   await init()
   window.addEventListener('keydown', onKey)
+  if (canvasWrap.value) {
+    canvasObserver = new ResizeObserver(() => (canvasW.value = canvasWrap.value?.clientWidth ?? 0))
+    canvasObserver.observe(canvasWrap.value)
+  }
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
+  canvasObserver?.disconnect()
   grid?.destroy()
   editor.value?.destroy()
 })
@@ -553,8 +642,24 @@ const placeholder = PLACEHOLDER_IMG
     </header>
 
     <div class="dz-main">
-      <div class="dz-canvas" :class="{ 'is-mobile': device === 'mobile' }">
+      <div ref="canvasWrap" class="dz-canvas" :class="{ 'is-mobile': device === 'mobile', 'is-resizing': resizingWidth }">
         <div ref="canvasEl" class="dz-canvas__gjs"></div>
+        <template v-if="canvasW">
+          <div
+            v-for="side in ['l', 'r']"
+            :key="side"
+            class="dz-width__h"
+            :style="{ left: `${side === 'l' ? (canvasW - shownWidth) / 2 : (canvasW + shownWidth) / 2}px` }"
+            :title="t('design.widthHandle')"
+            @pointerdown="startWidthDrag"
+            @dblclick="resetWidth"
+          ></div>
+          <div v-if="resizingWidth || frameWidth !== (device === 'mobile' ? MOBILE_WIDTH : null)" class="dz-width__pill">
+            <span>{{ Math.round(shownWidth) }} px</span>
+            <span class="dz-width__scope">{{ device === 'mobile' ? t('design.widthMobile') : t('design.widthDesktop') }}</span>
+            <button v-if="!resizingWidth" type="button" :title="t('design.widthReset')" @click="resetWidth"><iconify-icon icon="lucide:x" width="13"></iconify-icon></button>
+          </div>
+        </template>
       </div>
 
       <aside class="dz-panel">
@@ -717,6 +822,17 @@ const placeholder = PLACEHOLDER_IMG
             <div class="dz-field">
               <span>{{ t('pageEditor.image') }}</span>
               <MediaPicker :model-value="data.image ?? ''" @update:model-value="(page!.data as PageData).image = $event" />
+            </div>
+            <div class="dz-field">
+              <span>{{ t('design.pageAccent') }}</span>
+              <div class="dz-accent">
+                <input type="color" :value="pageAccent ? toHex(pageAccent) : siteAccent" @change="setPageAccent(($event.target as HTMLInputElement).value)" />
+                <input type="text" :value="pageAccent" :placeholder="t('design.pageAccentSite')" @change="setPageAccent(($event.target as HTMLInputElement).value)" />
+                <button v-if="pageAccent" type="button" class="btn-icon" :title="t('design.pageAccentReset')" @click="setPageAccent('')">
+                  <iconify-icon icon="lucide:rotate-ccw" width="15"></iconify-icon>
+                </button>
+              </div>
+              <small class="text-ink-300">{{ t('design.pageAccentHelp') }}</small>
             </div>
           </div>
         </div>
@@ -882,6 +998,78 @@ const placeholder = PLACEHOLDER_IMG
 .dz-canvas__gjs {
   position: absolute;
   inset: 0;
+}
+.dz-canvas.is-resizing .dz-canvas__gjs {
+  pointer-events: none;
+}
+.dz-width__h {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  width: 12px;
+  margin-left: -6px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.dz-width__h::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 4px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.22);
+  transition: background 0.15s;
+}
+.dz-width__h:hover::after,
+.dz-canvas.is-resizing .dz-width__h::after {
+  background: rgb(var(--accent-rgb, 98 170 249));
+}
+.dz-accent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dz-accent input[type='color'] {
+  flex: none;
+  width: 40px;
+  height: 36px;
+  padding: 2px;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.dz-accent input[type='text'] {
+  flex: 1;
+  min-width: 0;
+}
+.dz-width__pill {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 6;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+  background: rgb(20 20 24 / 0.92);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dz-width__scope {
+  color: rgb(var(--ink-300-rgb));
+}
+.dz-width__pill button {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  color: rgb(var(--ink-300-rgb));
 }
 .dz-panel {
   display: flex;

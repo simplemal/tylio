@@ -241,6 +241,7 @@ function styleSectors(t: T) {
       open: false,
       properties: [
         { extend: 'padding', label: t('design.style.padding'), detached: true },
+        { extend: 'margin', label: t('design.style.margin'), detached: true },
         { extend: 'min-height', label: t('design.style.minHeight') },
         { extend: 'max-width', label: t('design.style.maxWidth') },
       ],
@@ -387,13 +388,15 @@ export function createDesignEditor({ t, mounts, project, html, css }: DesignInit
     layerManager: { appendTo: mounts.layers },
     deviceManager: {
       devices: [
-        { id: 'desktop', name: t('design.desktop'), width: '' },
+        { id: 'desktop', name: t('design.desktop'), width: '', widthMedia: '' },
         { id: 'mobile', name: t('design.mobile'), width: '390px', widthMedia: '767px' },
       ],
     },
     richTextEditor: { actions: ['bold', 'italic', 'underline', 'strikethrough'] },
     plugins: [(ed: Editor) => registerTypes(ed, t)],
   })
+
+  keepUnitChoice(mounts.styles)
 
   const rte = editor.RichTextEditor
   rte.add('pz-link', {
@@ -427,6 +430,31 @@ export function createDesignEditor({ t, mounts, project, html, css }: DesignInit
   editor.on('component:clone', (c: Component) => rekey(editor, c))
 
   return editor
+}
+
+function keepUnitChoice(root: HTMLElement) {
+  const pending = new WeakMap<Element, string>()
+  const parts = (el: Element) => {
+    const field = el.closest('.gjs-field')
+    return { field, input: field?.querySelector('input'), unit: field?.querySelector('select.gjs-input-unit') as HTMLSelectElement | null }
+  }
+  root.addEventListener(
+    'change',
+    (e) => {
+      const target = e.target as Element
+      const { field, input, unit } = parts(target)
+      if (!field || !input || !unit) return
+      if (target === unit && input.value.trim() === '' && unit.value) {
+        const chosen = unit.value
+        pending.set(field, chosen)
+        for (const ms of [0, 60, 200]) setTimeout(() => input.value.trim() === '' && (unit.value = chosen), ms)
+      } else if (target === input && /^-?\d*\.?\d+$/.test(input.value.trim()) && pending.has(field)) {
+        input.value = input.value.trim() + pending.get(field)
+        pending.delete(field)
+      }
+    },
+    true,
+  )
 }
 
 interface TextRte {

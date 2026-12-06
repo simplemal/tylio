@@ -156,6 +156,13 @@ final class PageTest extends TestCase
         $this->assertSame('', (new PageContent($renderer))->render([['type' => 'visual', 'html' => '<script>x</script>', 'css' => '.a{color:red}']]));
     }
 
+    public function test_visual_page_accent_is_scoped_to_the_page(): void
+    {
+        $css = \Tylio\Services\VisualContent::scopeCss(':root{--accent:#ff79c6;--acc:#ff79c6;} .c-a{margin-left:-24px}');
+        $this->assertStringContainsString('#pz{--accent:#ff79c6;--acc:#ff79c6}', $css);
+        $this->assertStringContainsString('#pz .c-a{margin-left:-24px}', $css);
+    }
+
     public function test_visual_button_icons_are_restricted(): void
     {
         [$renderer] = $this->renderer();

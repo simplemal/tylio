@@ -1187,7 +1187,8 @@
       "w500": "Medio",
       "w600": "Semi grassetto",
       "w700": "Grassetto",
-      "w800": "Nero"
+      "w800": "Nero",
+      "margin": "Margine esterno"
     },
     "icon": "Icona",
     "iconChoose": "Scegli icona",
@@ -1197,6 +1198,14 @@
     "textLink": "Collegamento",
     "linkUrl": "Indirizzo",
     "linkUrlPlaceholder": "https://… oppure /pagina",
-    "removeLink": "Togli il collegamento"
+    "removeLink": "Togli il collegamento",
+    "widthHandle": "Trascina per provare altre larghezze (doppio clic per tornare)",
+    "widthDesktop": "le modifiche valgono da 768 px in su",
+    "widthMobile": "le modifiche valgono sotto i 768 px",
+    "widthReset": "Torna alla larghezza predefinita",
+    "pageAccent": "Colore principale della pagina",
+    "pageAccentSite": "Quello del sito",
+    "pageAccentReset": "Torna al colore del sito",
+    "pageAccentHelp": "Lo usano pulsanti, linee, scritte e sfondi in tinta di questa pagina, al posto del colore principale del tema."
   }
 }

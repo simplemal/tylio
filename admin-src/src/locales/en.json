@@ -1187,7 +1187,8 @@
       "w500": "Medium",
       "w600": "Semibold",
       "w700": "Bold",
-      "w800": "Black"
+      "w800": "Black",
+      "margin": "Margin"
     },
     "icon": "Icon",
     "iconChoose": "Choose icon",
@@ -1197,6 +1198,14 @@
     "textLink": "Link",
     "linkUrl": "Address",
     "linkUrlPlaceholder": "https://… or /page",
-    "removeLink": "Remove link"
+    "removeLink": "Remove link",
+    "widthHandle": "Drag to try other widths (double-click to reset)",
+    "widthDesktop": "changes apply from 768 px up",
+    "widthMobile": "changes apply below 768 px",
+    "widthReset": "Back to the default width",
+    "pageAccent": "Page main color",
+    "pageAccentSite": "The site's one",
+    "pageAccentReset": "Back to the site color",
+    "pageAccentHelp": "Used by buttons, lines, text and tinted backgrounds on this page, instead of the theme's main color."
   }
 }

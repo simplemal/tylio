@@ -6,6 +6,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.14.0 — 2026-12-06
+
+### Added — editor visuale
+
+- Larghezze intermedie: ai lati della pagina nell'editor ci sono due maniglie da trascinare per vedere la pagina a qualsiasi larghezza (da 768 px in su in Desktop, da 320 a 767 px in Mobile), con l'indicazione dei pixel e di quali schermi riguardano le modifiche; doppio clic o la × riportano alla larghezza predefinita.
+- Colore principale della pagina (tab Pagina): sostituisce il colore principale del tema solo in questa pagina, per pulsanti, linee, scritte e sfondi in tinta.
+- Margine esterno per lato nello Stile, anche con valori negativi.
+
+### Fixed
+
+- Nei campi numerici dello Stile si può scegliere prima l'unità e poi scrivere il numero: l'unità scelta resta.
+
+### Files
+
+- `tylio/admin-src/src/components/design/setup.ts`, `tylio/admin-src/src/views/DesignPage.vue`, `tylio/admin-src/src/locales/{it,en}.json`, `tylio/tests/Unit/PageTest.php`
+
 ## v0.13.0 — 2026-12-05
 
 ### Added — link nei testi
