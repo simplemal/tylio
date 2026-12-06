@@ -1458,7 +1458,8 @@ body:has(.pz){overflow-x:clip}
 .pz :where(h1,h2,h3,h4,h5,h6){font-family:var(--font-heading,inherit);color:var(--text);line-height:1.12;letter-spacing:-.015em;margin:0 0 .5em}
 .pz :where(p,ul,ol){margin:0 0 1em}
 .pz :where(p,li){color:var(--text-muted,inherit)}
-.pz :where(a:not(.pz-btn)){color:inherit;text-underline-offset:3px}
+.pz :where(a:not(.pz-btn)){color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 50%,transparent);text-underline-offset:3px;transition:text-decoration-color .15s}
+.pz :where(a:not(.pz-btn)):hover{text-decoration-color:currentColor}
 .pz .pz-image{position:relative;overflow:hidden;aspect-ratio:var(--pz-ar,4/3)}
 .pz .pz-image>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:var(--pz-fit,cover);object-position:var(--pz-pos,center);border:0;border-radius:0;display:block}
 .pz .pz-text>:first-child{margin-top:0}

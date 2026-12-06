@@ -6,6 +6,28 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.16.1 — 2026-12-06
+
+### Added — editor visuale
+
+- In Aggiungi, **Contenitore in riga** e **Contenitore in colonna**: si aggiungono vuoti e si riempiono cliccando gli altri elementi, senza passare da Raggruppa.
+
+### Fixed — editor visuale
+
+- Aggiungi resta aperto mentre si seleziona e si aggiunge: prima ogni clic passava allo Stile e bisognava riaprirlo a ogni elemento.
+- Trascinando un elemento dentro un contenitore selezionato si sposta l'elemento, non tutto il contenitore.
+- "Salvato" segue il contenuto: se Annulla riporta la pagina com'era all'ultimo salvataggio il pulsante torna "Salvato"; una pagina nuova, mai salvata, parte da "Salva".
+- L'etichetta col nome dell'elemento non finisce più sotto la barra degli strumenti sugli elementi stretti: si accorcia con i puntini.
+- In Livelli la radice si chiama "Pagina" invece di "Body".
+
+### Fixed — pagina pubblica
+
+- I link dentro i testi delle pagine visuali sono sottolineati: prima non si distinguevano dal testo.
+
+### Files
+
+- `tylio/app/Templates/public.css`, `tylio/admin-src/src/components/design/{layout,drag,setup}.ts`, `tylio/admin-src/src/views/DesignPage.vue`, `tylio/admin-src/src/locales/{it,en}.json`
+
 ## v0.16.0 — 2026-12-06
 
 ### Changed — editor visuale: contenitori automatici al posto della griglia

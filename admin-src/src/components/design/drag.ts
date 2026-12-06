@@ -62,10 +62,7 @@ export function attachDrag(editor: Editor, onChange: () => void) {
   }
 
   function pick(target: Element | null): Component | undefined {
-    const hit = componentAt(target)
-    const sel = editor.getSelected()
-    if (sel && movable(sel) && !isSection(sel) && contains(sel, hit)) return sel
-    let c = hit
+    let c = componentAt(target)
     while (c && !movable(c)) c = c.parent()
     return c
   }

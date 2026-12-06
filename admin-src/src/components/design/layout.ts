@@ -208,8 +208,29 @@ export function attachHandles(editor: Editor, onChange: () => void) {
     return c && isItem(c) && !editor.getEditing() && editor.getSelectedAll().length === 1 ? c : undefined
   }
 
+  function fitBadge() {
+    const shown = (sel: string) => [...canvasEl.querySelectorAll<HTMLElement>(sel)].find((el) => el.offsetParent && el.getBoundingClientRect().width > 0)
+    const badge = shown('.gjs-badge')
+    if (!badge) return
+    const bar = shown('.gjs-toolbar')
+    let max = ''
+    let hide = false
+    const b = badge.getBoundingClientRect()
+    const t = bar ? bar.getBoundingClientRect() : null
+    const right = b.left + badge.scrollWidth
+    if (b.width && t && t.width && b.top < t.bottom && b.bottom > t.top && right > t.left - 4 && b.left < t.right) {
+      const room = t.left - b.left - 6
+      if (room < 48) hide = true
+      else max = `${room}px`
+    }
+    if (badge.style.maxWidth !== max) badge.style.maxWidth = max
+    const vis = hide ? 'hidden' : ''
+    if (badge.style.visibility !== vis) badge.style.visibility = vis
+  }
+
   function tick() {
     raf = requestAnimationFrame(tick)
+    fitBadge()
     const c = target()
     const el = c?.getEl()
     if (!c || !el || !el.isConnected || hasClass(c, 'pz-over') || el.getClientRects().length === 0) {

@@ -158,11 +158,27 @@ function bump() {
   selVersion.value++
 }
 
+let savedSnap: string | null = null
+let snapTimer = 0
+function snapshot(ed: Editor) {
+  const wrapper = ed.getWrapper()
+  return `${wrapper ? wrapper.getInnerHTML() : ''}\n${ed.getCss({ avoidProtected: true, keepUnusedStyles: false }) ?? ''}`
+}
+watch(changes, (n) => {
+  window.clearTimeout(snapTimer)
+  if (n === 0 || savedSnap === null) return
+  snapTimer = window.setTimeout(() => {
+    const ed = editor.value
+    if (ed && savedSnap !== null && changes.value > 0 && snapshot(ed) === savedSnap) changes.value = 0
+  }, 300)
+})
+
 async function init() {
   if (!page.value || !canvasEl.value || !stylesEl.value || !traitsEl.value || !layersEl.value || !selectorsEl.value) return
   const d = data.value
   const visual = (d.content ?? []).find((b) => b.type === 'visual')
-  const converted = !visual && !d.design?.project ? blocksToVisual(d.content ?? []) : null
+  const fresh = !visual && !d.design?.project
+  const converted = fresh ? blocksToVisual(d.content ?? []) : null
   const ed = createDesignEditor({
     t,
     mounts: { canvas: canvasEl.value, styles: stylesEl.value, traits: traitsEl.value, layers: layersEl.value, selectors: selectorsEl.value },
@@ -185,7 +201,8 @@ async function init() {
     dragger = attachDrag(ed, bump)
     setTimeout(() => {
       ed.UndoManager.clear()
-      changes.value = converted ? 1 : 0
+      savedSnap = fresh ? null : snapshot(ed)
+      changes.value = fresh ? 1 : 0
       ed.on('update', () => changes.value++)
       if (converted) fitImageRatios(ed)
     }, 300)
@@ -212,7 +229,7 @@ async function init() {
     selected.value = ed.getSelected() ?? null
     selCount.value = ed.getSelectedAll().length
     selVersion.value++
-    if (selected.value && (tab.value === 'add' || tab.value === 'page')) tab.value = 'style'
+    if (selected.value && tab.value === 'page') tab.value = 'style'
     if (!selected.value && (tab.value === 'style' || tab.value === 'settings')) tab.value = 'page'
   })
   ed.on('component:update component:styleUpdate pz:layout', () => {
@@ -610,6 +627,7 @@ async function save() {
     const r = await api.updateBlock(page.value.id, { data: next })
     page.value = r.block as PageBlockRow
     savedMeta.value = metaJson.value
+    savedSnap = `${html}\n${css}`
     changes.value = 0
     await load()
   } finally {
@@ -648,6 +666,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  window.clearTimeout(snapTimer)
   window.removeEventListener('keydown', onKey)
   canvasObserver?.disconnect()
   handles?.destroy()
@@ -1512,6 +1531,11 @@ const placeholder = PLACEHOLDER_IMG
   background: #3b82f6;
   border-radius: 6px;
   font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dz .gjs-badge__name {
+  display: inline;
 }
 .dz .gjs-selected,
 .dz .gjs-highlighter {

@@ -1113,6 +1113,8 @@
       "hero": "Apertura",
       "heroTitle": "Un titolo che si fa notare",
       "heroText": "Una frase che spiega in poche parole di cosa si tratta.",
+      "row": "Contenitore in riga",
+      "col": "Contenitore in colonna",
       "heading": "Titolo",
       "headingText": "Titolo della sezione",
       "text": "Testo",
@@ -1130,7 +1132,8 @@
       "image": "Immagine",
       "text": "Testo",
       "button": "Pulsante",
-      "stack": "Contenitore"
+      "stack": "Contenitore",
+      "page": "Pagina"
     },
     "style": {
       "text": "Testo",

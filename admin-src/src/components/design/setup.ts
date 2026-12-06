@@ -36,6 +36,8 @@ export function designBlocks(t: T): DesignBlock[] {
       section: true,
       content: `<section class="pz-section"><div class="pz-text pz-w-fill"><h1>${t('design.blocks.heroTitle')}</h1><p>${t('design.blocks.heroText')}</p></div><a class="pz-btn" href="#">${t('design.blocks.button')}</a></section>`,
     },
+    { id: 'row', icon: 'lucide:columns-3', label: t('design.blocks.row'), content: '<div class="pz-stack pz-row pz-w-fill"></div>' },
+    { id: 'col', icon: 'lucide:rows-2', label: t('design.blocks.col'), content: '<div class="pz-stack pz-col pz-w-fill"></div>' },
     { id: 'heading', icon: 'lucide:heading', label: t('design.blocks.heading'), content: `<div class="pz-text pz-w-fill"><h2>${t('design.blocks.headingText')}</h2></div>` },
     { id: 'text', icon: 'lucide:text', label: t('design.blocks.text'), content: `<div class="pz-text pz-w-fill"><p>${t('design.blocks.paragraph')}</p></div>` },
     { id: 'image', icon: 'lucide:image', label: t('design.blocks.image'), content: `<div class="pz-image"><img src="${PLACEHOLDER_IMG}" alt=""></div>` },
@@ -128,6 +130,13 @@ function registerTypes(editor: Editor, t: T) {
   const remove = { label: toolIcon('lucide:trash-2'), command: 'tlb-delete', attributes: { title: t('common.delete') } }
   const toolbar = [move, parent, copy, remove]
   const into = '.pz-section, .pz-stack'
+  dc.addType('wrapper', {
+    model: {
+      getName() {
+        return t('design.types.page')
+      },
+    },
+  })
   dc.addType('pz-section', {
     isComponent: (el: HTMLElement) => el.tagName === 'SECTION' && el.classList?.contains('pz-section'),
     model: {

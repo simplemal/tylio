@@ -1113,6 +1113,8 @@
       "hero": "Opening",
       "heroTitle": "A headline that stands out",
       "heroText": "A sentence that explains in a few words what this is about.",
+      "row": "Row container",
+      "col": "Column container",
       "heading": "Heading",
       "headingText": "Section heading",
       "text": "Text",
@@ -1130,7 +1132,8 @@
       "image": "Image",
       "text": "Text",
       "button": "Button",
-      "stack": "Container"
+      "stack": "Container",
+      "page": "Page"
     },
     "style": {
       "text": "Text",
