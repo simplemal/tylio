@@ -6,6 +6,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.14.1 — 2026-12-06
+
+### Fixed — editor visuale
+
+- L'editor non tenta più di inviare dati di utilizzo a GrapesJS (app.grapesjs.com) né di caricare Font Awesome da cdnjs: le richieste erano già bloccate dalla CSP ma riempivano la console di errori.
+- All'apertura dell'editor non compare più per un attimo "Pagina senza titolo" prima del titolo vero.
+
+### Files
+
+- `tylio/admin-src/src/components/design/setup.ts`, `tylio/admin-src/src/views/DesignPage.vue`
+
 ## v0.14.0 — 2026-12-06
 
 ### Added — editor visuale

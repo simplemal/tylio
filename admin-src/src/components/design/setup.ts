@@ -369,6 +369,8 @@ export function createDesignEditor({ t, mounts, project, html, css }: DesignInit
     width: 'auto',
     storageManager: false,
     fromElement: false,
+    telemetry: false,
+    cssIcons: '',
     i18n: { locale: 'tylio', localeFallback: 'en', detectLocale: false, messagesAdd: { tylio: editorMessages(t) } },
     avoidInlineStyle: true,
     protectedCss: '',

@@ -616,8 +616,8 @@ const placeholder = PLACEHOLDER_IMG
         <iconify-icon icon="lucide:arrow-left" width="18"></iconify-icon>
       </button>
       <div class="dz-top__title">
-        <strong>{{ data.title || t('pages.untitled') }}</strong>
-        <span>{{ linkedName ? t('pages.linkedTo', { name: linkedName }) : t('pages.hidden') }}</span>
+        <strong>{{ page ? data.title || t('pages.untitled') : '' }}</strong>
+        <span v-if="page">{{ linkedName ? t('pages.linkedTo', { name: linkedName }) : t('pages.hidden') }}</span>
       </div>
       <div class="dz-seg">
         <button type="button" :class="{ 'is-on': device === 'desktop' }" :title="t('design.desktop')" @click="setDevice('desktop')">
