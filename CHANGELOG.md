@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.14.2 — 2026-12-06
+
+### Fixed — editor visuale
+
+- Annulla (e Cmd-Z) non torna più indietro sulle selezioni: dopo aver cliccato alcuni elementi, il primo Annulla sembrava non fare nulla perché ripristinava solo l'elemento selezionato in precedenza. Ora ogni Annulla annulla una modifica vera (spostamento, ridimensionamento, duplica, eliminazione, stile).
+
+### Files
+
+- `tylio/admin-src/src/components/design/setup.ts`
+
 ## v0.14.1 — 2026-12-06
 
 ### Fixed — editor visuale

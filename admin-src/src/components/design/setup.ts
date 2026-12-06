@@ -371,6 +371,7 @@ export function createDesignEditor({ t, mounts, project, html, css }: DesignInit
     fromElement: false,
     telemetry: false,
     cssIcons: '',
+    undoManager: { trackSelection: false },
     i18n: { locale: 'tylio', localeFallback: 'en', detectLocale: false, messagesAdd: { tylio: editorMessages(t) } },
     avoidInlineStyle: true,
     protectedCss: '',
