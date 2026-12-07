@@ -68,9 +68,9 @@ async function remove(m: MediaItem) {
 </script>
 
 <template>
-  <div>
-    <div class="flex gap-2">
-      <div class="flex-1 flex items-center gap-3 bg-ink-800 border border-white/5 rounded-xl p-2">
+  <div class="mpk">
+    <div class="mpk__row">
+      <div class="mpk__field flex items-center gap-3 bg-ink-800 border border-white/5 rounded-xl p-2">
         <div
           class="w-12 h-12 rounded-lg bg-ink-900 grid place-items-center overflow-hidden border border-white/5"
         >
@@ -90,14 +90,14 @@ async function remove(m: MediaItem) {
           @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
         />
       </div>
-      <button type="button" class="btn btn-ghost" @click="open">
+      <button type="button" class="btn btn-ghost mpk__lib" @click="open">
         <iconify-icon icon="lucide:images" width="18"></iconify-icon>
         {{ t('common.library') }}
       </button>
       <button
         v-if="modelValue"
         type="button"
-        class="btn-icon"
+        class="btn-icon mpk__del"
         :title="t('mediaPicker.remove')"
         @click="emit('update:modelValue', '')"
       >
@@ -198,3 +198,38 @@ async function remove(m: MediaItem) {
     </Teleport>
   </div>
 </template>
+
+<style scoped>
+.mpk {
+  container-type: inline-size;
+}
+.mpk__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mpk__field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.mpk__field input {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.mpk__lib,
+.mpk__del {
+  flex: none;
+}
+@container (max-width: 440px) {
+  .mpk__row {
+    flex-wrap: wrap;
+  }
+  .mpk__field {
+    flex-basis: 100%;
+  }
+  .mpk__lib {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
+</style>

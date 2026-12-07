@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.16.3 — 2026-12-07
+
+### Fixed — admin
+
+- Campo immagine (per esempio "Immagine per le condivisioni" nel pannello Pagina dell'editor visuale): negli spazi stretti anteprima e indirizzo stanno sopra, Libreria ed elimina sotto, invece di schiacciarsi su una riga con il pulsante deformato. L'indirizzo lungo finisce con i puntini.
+
+### Files
+
+- `tylio/admin-src/src/components/MediaPicker.vue`
+
 ## v0.16.2 — 2026-12-06
 
 ### Fixed — pagina pubblica
