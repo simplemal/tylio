@@ -6,6 +6,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.16.4 — 2026-12-07
+
+### Fixed — motori di ricerca
+
+- Dati strutturati (JSON-LD) delle pagine: la persona usa l'immagine del sito e il sito la sua descrizione, invece di prendere l'immagine e la descrizione della pagina.
+
+### Added — motori di ricerca
+
+- Le pagine aggiungono ai dati strutturati un nodo `WebPage` con titolo, indirizzo, descrizione, immagine e lingua, collegato al sito.
+
+### Files
+
+- `tylio/app/Templates/partials/meta_vars.php`, `tylio/app/Templates/partials/jsonld.php`
+
 ## v0.16.3 — 2026-12-07
 
 ### Fixed — admin

@@ -1,22 +1,35 @@
 <?php
-// Structured JSON-LD (Person/WebSite) for Google rich results.
+// Structured JSON-LD (Person/WebSite, plus WebPage on single pages) for Google rich results.
 $jsonLd = ['@context' => 'https://schema.org'];
 if ($author) {
     $jsonLd['@graph'][] = [
         '@type' => 'Person',
         'name' => $author,
         'url' => $canonical ?: null,
-        'image' => $ogImage ?: null,
+        'image' => $siteImageAbs ?: null,
         'sameAs' => [],   // socials will be added if present via blocks (future iteration)
     ];
 }
 if ($siteTitle && $canonical) {
     $jsonLd['@graph'][] = [
         '@type' => 'WebSite',
+        '@id' => $canonical . '/#website',
         'name' => $siteTitle,
-        'description' => $siteDescription,
+        'description' => $siteDescriptionBase,
         'url' => $canonical . '/',
         'inLanguage' => $locale,
+    ];
+}
+if ($pageTitle !== '' && $canonical) {
+    $jsonLd['@graph'][] = [
+        '@type' => 'WebPage',
+        '@id' => $canonical . $pagePath,
+        'url' => $canonical . $pagePath,
+        'name' => $pageTitle,
+        'description' => $siteDescription !== $siteDescriptionBase ? $siteDescription : null,
+        'primaryImageOfPage' => $ogImageAbs !== $siteImageAbs ? $ogImageAbs : null,
+        'inLanguage' => $locale,
+        'isPartOf' => $siteTitle ? ['@id' => $canonical . '/#website'] : null,
     ];
 }
 if (!empty($jsonLd['@graph'])):

@@ -24,6 +24,8 @@ $indexable = $renderer->settingsValue($settings, 'seo.robots_index', true);
 $twitterHandle = trim((string)$renderer->settingsValue($settings, 'seo.twitter_handle', ''));
 if ($twitterHandle && $twitterHandle[0] !== '@') $twitterHandle = '@' . ltrim($twitterHandle, '@');
 
+$siteDescriptionBase = $siteDescription;
+$siteImageAbs = $ogImageAbs;
 $pageTitle = '';
 $ogImageSized = true;
 $pagePath = '/';
