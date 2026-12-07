@@ -28,12 +28,14 @@ import {
   type SiteStyles,
   type FluidRequest,
   type TextLinkRequest,
+  stylePropertyAt,
 } from '../components/design/setup'
 import { joinClamp, splitClamp, type ClampParts } from '../components/design/fluid'
 import { attachHandles, canGroup, group, initNew, ungroup } from '../components/design/layout'
 import LayoutPanel from '../components/design/LayoutPanel.vue'
 import { attachDrag } from '../components/design/drag'
 import { blocksToVisual } from '../components/design/convert'
+import ColorPop from '../components/design/ColorPop.vue'
 
 const { t } = useI18n()
 const { confirm } = useConfirm()
@@ -91,7 +93,7 @@ const selCount = ref(0)
 
 const blocks = computed(() => designBlocks(t))
 const data = computed(() => (page.value?.data ?? {}) as PageData)
-const metaJson = computed(() => JSON.stringify({ title: data.value.title, slug: data.value.slug, description: data.value.description, image: data.value.image }))
+const metaJson = computed(() => JSON.stringify({ title: data.value.title, slug: data.value.slug, description: data.value.description, image: data.value.image, indexable: !!data.value.indexable }))
 const isDirty = computed(() => changes.value > 0 || (!!page.value && metaJson.value !== savedMeta.value))
 const slugProblem = computed(() => (page.value ? slugError(data.value.slug ?? '', page.value.id) : ''))
 const linkedName = computed(() => (page.value ? linkedBy.value[page.value.id] : undefined))
@@ -399,6 +401,57 @@ function toHex(color: string): string {
   return /^#[0-9a-f]{6}$/i.test(ctx.fillStyle) ? ctx.fillStyle : '#000000'
 }
 
+interface ColorTarget {
+  anchor: DOMRect
+  value: string
+  accent: string
+  accentValue: string
+  accentLabel: string
+  clearable: boolean
+  apply: (value: string) => void
+}
+const colorPop = shallowRef<ColorTarget | null>(null)
+
+function onColorClick(e: Event) {
+  const swatch = (e.target as Element | null)?.closest?.('.gjs-field-color-picker, .gjs-field-colorp')
+  if (!swatch) return
+  e.preventDefault()
+  e.stopPropagation()
+  if (e.type !== 'click') return
+  const ed = editor.value
+  const prop = ed ? stylePropertyAt(ed, swatch) : undefined
+  if (!prop) return
+  colorPop.value = {
+    anchor: swatch.getBoundingClientRect(),
+    value: prop.hasValue?.() === false ? '' : String(prop.getValue() ?? ''),
+    accent: pageAccent.value || siteAccent.value,
+    accentValue: 'var(--accent)',
+    accentLabel: t('design.color.theme'),
+    clearable: true,
+    apply: (v) => {
+      prop.upValue(v)
+      syncSoon()
+    },
+  }
+}
+
+function openAccentColor(e: MouseEvent) {
+  colorPop.value = {
+    anchor: (e.currentTarget as HTMLElement).getBoundingClientRect(),
+    value: pageAccent.value,
+    accent: siteAccent.value,
+    accentValue: '',
+    accentLabel: t('design.pageAccentSite'),
+    clearable: false,
+    apply: setPageAccent,
+  }
+}
+
+function onColorPick(value: string) {
+  colorPop.value?.apply(value)
+  colorPop.value = null
+}
+
 function setPageAccent(value: string) {
   const ed = editor.value
   if (!ed) return
@@ -659,6 +712,7 @@ onMounted(async () => {
   await nextTick()
   await init()
   window.addEventListener('keydown', onKey)
+  for (const type of ['click', 'pointerdown', 'mousedown', 'touchstart']) stylesEl.value?.addEventListener(type, onColorClick, true)
   if (canvasWrap.value) {
     canvasObserver = new ResizeObserver(() => (canvasW.value = canvasWrap.value?.clientWidth ?? 0))
     canvasObserver.observe(canvasWrap.value)
@@ -668,6 +722,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.clearTimeout(snapTimer)
   window.removeEventListener('keydown', onKey)
+  for (const type of ['click', 'pointerdown', 'mousedown', 'touchstart']) stylesEl.value?.removeEventListener(type, onColorClick, true)
   canvasObserver?.disconnect()
   handles?.destroy()
   dragger?.destroy()
@@ -690,7 +745,7 @@ const placeholder = PLACEHOLDER_IMG
 </script>
 
 <template>
-  <div class="dz">
+  <div class="dz" :style="{ '--accent': pageAccent || siteAccent }">
     <header class="dz-top">
       <button class="btn-icon" :aria-label="t('pageEditor.back')" @click="router.push('/pages')">
         <iconify-icon icon="lucide:arrow-left" width="18"></iconify-icon>
@@ -899,9 +954,16 @@ const placeholder = PLACEHOLDER_IMG
               <MediaPicker :model-value="data.image ?? ''" @update:model-value="(page!.data as PageData).image = $event" />
             </div>
             <div class="dz-field">
+              <label class="dz-check">
+                <input type="checkbox" :checked="!!data.indexable || !!linkedName" :disabled="!!linkedName" @change="(page!.data as PageData).indexable = ($event.target as HTMLInputElement).checked" />
+                {{ t('pageEditor.indexable') }}
+              </label>
+              <small class="text-ink-300">{{ linkedName ? t('pageEditor.indexableLinked') : t('pageEditor.indexableHelp') }}</small>
+            </div>
+            <div class="dz-field">
               <span>{{ t('design.pageAccent') }}</span>
               <div class="dz-accent">
-                <input type="color" :value="pageAccent ? toHex(pageAccent) : siteAccent" @change="setPageAccent(($event.target as HTMLInputElement).value)" />
+                <button type="button" class="dz-swatch" :style="{ background: pageAccent || siteAccent }" :title="t('design.color.title')" @click="openAccentColor"></button>
                 <input type="text" :value="pageAccent" :placeholder="t('design.pageAccentSite')" @change="setPageAccent(($event.target as HTMLInputElement).value)" />
                 <button v-if="pageAccent" type="button" class="btn-icon" :title="t('design.pageAccentReset')" @click="setPageAccent('')">
                   <iconify-icon icon="lucide:rotate-ccw" width="15"></iconify-icon>
@@ -979,6 +1041,17 @@ const placeholder = PLACEHOLDER_IMG
         </div>
       </div>
     </Teleport>
+    <ColorPop
+      v-if="colorPop"
+      :anchor="colorPop.anchor"
+      :value="colorPop.value"
+      :accent="colorPop.accent"
+      :accent-value="colorPop.accentValue"
+      :accent-label="colorPop.accentLabel"
+      :clearable="colorPop.clearable"
+      @pick="onColorPick"
+      @close="colorPop = null"
+    />
   </div>
 </template>
 
@@ -1130,13 +1203,12 @@ const placeholder = PLACEHOLDER_IMG
   align-items: center;
   gap: 8px;
 }
-.dz-accent input[type='color'] {
+.dz-swatch {
   flex: none;
-  width: 40px;
+  width: 36px;
   height: 36px;
-  padding: 2px;
   border-radius: 8px;
-  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
   cursor: pointer;
 }
 .dz-accent input[type='text'] {
@@ -1383,6 +1455,22 @@ const placeholder = PLACEHOLDER_IMG
 </style>
 
 <style>
+.dz .gjs-field-color .gjs-input-holder {
+  padding-right: 40px;
+}
+.dz .gjs-field-color .gjs-field-colorp {
+  width: 40px;
+  padding: 9px;
+  border-left: 0;
+}
+.dz .gjs-field-color .gjs-field-colorp-c,
+.dz .gjs-field-color .gjs-field-color-picker {
+  border-radius: 6px;
+}
+.dz .gjs-field-color .gjs-field-colorp-c {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  cursor: pointer;
+}
 .dz .gjs-sm-property {
   position: relative;
 }

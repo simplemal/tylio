@@ -300,7 +300,7 @@ HTML;
              . '<urlset xmlns="http://www.sitemaps.org/schemas/0.9">'
              . '<url><loc>' . htmlspecialchars($base . '/', ENT_XML1) . '</loc>'
              . '<changefreq>weekly</changefreq><priority>1.0</priority></url>';
-        foreach (Renderer::linkedPageSlugs($blocks) as $slug) {
+        foreach (Renderer::indexedPageSlugs($blocks) as $slug) {
             $xml .= '<url><loc>' . htmlspecialchars($base . '/' . $slug, ENT_XML1) . '</loc>'
                   . '<changefreq>monthly</changefreq><priority>0.6</priority></url>';
         }

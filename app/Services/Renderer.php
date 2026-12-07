@@ -393,6 +393,24 @@ class Renderer
         return $out;
     }
 
+    public static function pageIndexable(array $page, bool $linked): bool
+    {
+        return $linked || !empty($page['data']['indexable']);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function indexedPageSlugs(array $blocks): array
+    {
+        $map = self::pageMap($blocks);
+        $out = [];
+        foreach ($map['pages'] as $id => $page) {
+            if (self::pageIndexable($page, isset($map['linked'][$id]))) $out[] = (string)$page['data']['slug'];
+        }
+        return $out;
+    }
+
     public function indexPages(array $blocks): void
     {
         $map = self::pageMap($blocks);
@@ -480,7 +498,7 @@ class Renderer
                 'description' => trim((string)($data['description'] ?? '')),
                 'path' => '/' . $pageSlug,
                 'image' => $image,
-                'noindex' => $project === null,
+                'noindex' => !self::pageIndexable($page, $project !== null),
             ],
         ]);
     }

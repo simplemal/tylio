@@ -220,6 +220,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <MediaPicker :model-value="data.image ?? ''" @update:model-value="(page!.data as PageData).image = $event" />
               <p class="text-xs text-ink-300 mt-1">{{ t('pageEditor.imageHelp') }}</p>
             </div>
+            <div class="field !mb-0 mt-4">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" :checked="!!data.indexable || !!linkedName" :disabled="!!linkedName" @change="(page!.data as PageData).indexable = ($event.target as HTMLInputElement).checked" />
+                {{ t('pageEditor.indexable') }}
+              </label>
+              <p class="text-xs text-ink-300 mt-1">{{ linkedName ? t('pageEditor.indexableLinked') : t('pageEditor.indexableHelp') }}</p>
+            </div>
           </div>
         </section>
 

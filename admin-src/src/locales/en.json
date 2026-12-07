@@ -927,6 +927,9 @@
     "descriptionHelp": "Short text shown by Google and in link previews.",
     "image": "Share image",
     "imageHelp": "When empty, the first image of the page is used.",
+    "indexable": "Visible to search engines",
+    "indexableHelp": "Google can find and show this page, and it joins the sitemap. It stays off the home page.",
+    "indexableLinked": "Always visible: the page is linked from an item on the home page.",
     "addBlock": "Add block",
     "drag": "Drag to move",
     "moveUp": "Move up",
@@ -1030,6 +1033,18 @@
     "addToGroup": "Add to group"
   },
   "design": {
+    "color": {
+      "title": "Pick a color",
+      "theme": "Theme color",
+      "presets": "Colors",
+      "saved": "Your colors",
+      "custom": "Hex or rgba",
+      "auto": "Automatic",
+      "save": "Save",
+      "apply": "Use",
+      "remove": "Remove from your colors",
+      "transparent": "Transparent"
+    },
     "gjs": {
       "top": "Top",
       "right": "Right",

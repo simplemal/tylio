@@ -6,6 +6,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## v0.17.0 — 2026-12-07
+
+### Added — editor visuale
+
+- Selettore colore nuovo, al posto di quello di GrapesJS: colore del tema (`var(--accent)`, segue il colore principale della pagina), 24 colori pronti, campo hex/rgba con anteprima, "Automatico" per togliere il colore e "I tuoi colori" salvati nelle impostazioni del sito (`design.colors`). Si apre accanto al campione, dentro lo schermo, senza far comparire barre di scorrimento.
+- Lo stesso selettore per il colore principale della pagina, con "Quello del sito" al posto del selettore di sistema.
+- Campioni colore del pannello Stile quadrati e con il colore reale anche quando il valore è il colore del tema.
+
+### Added — motori di ricerca
+
+- Opzione di pagina "Visibile nei motori di ricerca" (`indexable`), nell'editor visuale e in quello a blocchi: la pagina esce con `index, follow` ed entra nella sitemap anche se non è collegata a un elemento della home. Le pagine collegate restano sempre visibili.
+
+### Files
+
+- `tylio/admin-src/src/components/design/ColorPop.vue`, `tylio/admin-src/src/components/design/colors.ts`, `tylio/admin-src/src/components/design/setup.ts`, `tylio/admin-src/src/views/DesignPage.vue`, `tylio/admin-src/src/views/EditPage.vue`, `tylio/admin-src/src/types.ts`, `tylio/admin-src/src/locales/{it,en}.json`
+- `tylio/app/Services/Renderer.php`, `tylio/app/Controllers/PageController.php`, `tylio/tests/Unit/PageTest.php`
+
 ## v0.16.4 — 2026-12-07
 
 ### Fixed — motori di ricerca

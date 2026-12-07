@@ -927,6 +927,9 @@
     "descriptionHelp": "Testo breve mostrato da Google e nelle anteprime dei link.",
     "image": "Immagine per le condivisioni",
     "imageHelp": "Se vuota si usa la prima immagine della pagina.",
+    "indexable": "Visibile nei motori di ricerca",
+    "indexableHelp": "Google può trovare e mostrare la pagina, che entra anche nella sitemap. Resta fuori dalla home.",
+    "indexableLinked": "Sempre visibile: la pagina è collegata a un elemento della home.",
     "addBlock": "Aggiungi blocco",
     "drag": "Trascina per spostare",
     "moveUp": "Sposta su",
@@ -1030,6 +1033,18 @@
     "addToGroup": "Aggiungi al gruppo"
   },
   "design": {
+    "color": {
+      "title": "Scegli il colore",
+      "theme": "Colore del tema",
+      "presets": "Colori",
+      "saved": "I tuoi colori",
+      "custom": "Hex o rgba",
+      "auto": "Automatico",
+      "save": "Salva",
+      "apply": "Usa",
+      "remove": "Togli dai tuoi colori",
+      "transparent": "Trasparente"
+    },
     "gjs": {
       "top": "Sopra",
       "right": "Destra",

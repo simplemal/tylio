@@ -756,6 +756,26 @@ export function syncComputedDefaults(editor: Editor, root: HTMLElement | null, a
       empty.textContent = label ? `${autoLabel} (${label})` : autoLabel
     }
     const swatch = prop.querySelector<HTMLElement>('.gjs-field-color-picker')
-    if (swatch && input && !input.value) swatch.style.backgroundColor = value
+    if (swatch && input && (!input.value || input.value.includes('var('))) swatch.style.backgroundColor = value
   })
+}
+
+interface StyleProp {
+  view?: { el?: HTMLElement }
+  getProperties?: () => StyleProp[]
+  getValue: () => string
+  hasValue?: (opts?: { noParent?: boolean }) => boolean
+  upValue: (value: string) => void
+}
+
+export function stylePropertyAt(editor: Editor, el: Element): StyleProp | undefined {
+  let found: StyleProp | undefined
+  const visit = (p: StyleProp) => {
+    if (!p.view?.el?.contains(el)) return
+    found = p
+    p.getProperties?.().forEach(visit)
+  }
+  const sectors = editor.StyleManager.getSectors() as unknown as { forEach: (fn: (s: { getProperties: () => StyleProp[] }) => void) => void }
+  sectors.forEach((s) => s.getProperties().forEach(visit))
+  return found
 }

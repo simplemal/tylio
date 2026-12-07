@@ -68,6 +68,19 @@ final class PageTest extends TestCase
         $this->assertNotFalse(simplexml_load_string($xml));
     }
 
+    public function test_indexable_pages_join_the_sitemap_without_a_link(): void
+    {
+        $open = $this->page(21, 'macperms');
+        $open['data']['indexable'] = true;
+        $blocks = [$this->page(20, 'ripkie'), $open, $this->page(22, 'draft'), $this->apps([['name' => 'A', 'page_id' => 20]])];
+        $this->assertSame(['ripkie', 'macperms'], Renderer::indexedPageSlugs($blocks));
+        $xml = PageController::sitemapXml('https://example.com', $blocks);
+        $this->assertStringContainsString('<loc>https://example.com/macperms</loc>', $xml);
+        $this->assertStringNotContainsString('draft', $xml);
+        $this->assertTrue(Renderer::pageIndexable($open, false));
+        $this->assertFalse(Renderer::pageIndexable($this->page(22, 'draft'), false));
+    }
+
     public function test_content_blocks_are_escaped_and_filtered(): void
     {
         [$renderer] = $this->renderer();
@@ -219,6 +232,12 @@ final class PageTest extends TestCase
         $blocks[] = $this->apps([['name' => 'Ripkie', 'page_id' => 20]]);
         $linked = (string)$method->invoke($renderer, 'ripkie', $theme, $settings, $blocks, $layout, []);
         $this->assertStringContainsString('<meta name="robots" content="index, follow">', $linked);
+        $blocks[0]['data']['indexable'] = true;
+        array_pop($blocks);
+        $open = (string)$method->invoke($renderer, 'ripkie', $theme, $settings, $blocks, $layout, []);
+        $this->assertStringContainsString('<meta name="robots" content="index, follow">', $open);
+        $this->assertStringContainsString('"@type":"WebPage"', $open);
+        $blocks[] = $this->apps([['name' => 'Ripkie', 'page_id' => 20]]);
         $this->assertSame('ripkie', Renderer::projectSlug(['page_id' => 20]));
         $this->assertNull($method->invoke($renderer, 'missing', $theme, $settings, $blocks, $layout, []));
         $this->assertNotNull($method->invoke($renderer, '', $theme, $settings, [$this->page(30, '')], $layout, [], 30));

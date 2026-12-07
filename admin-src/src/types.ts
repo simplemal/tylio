@@ -845,6 +845,7 @@ export interface PageData {
   slug?: string
   description?: string
   image?: string
+  indexable?: boolean
   content?: PageBlock[]
   design?: { project: Record<string, unknown> }
 }
